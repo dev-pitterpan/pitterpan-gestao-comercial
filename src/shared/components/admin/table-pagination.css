@@ -46,9 +46,10 @@
   text-decoration: none;
 }
 .numbered-pagination .pagination-page.is-current {
-  background: var(--brand-blue, #023661);
-  color: white;
-  border-color: var(--brand-blue, #023661);
+  background: #e9f1f8;
+  color: #023661;
+  border-color: #a9bfd3;
+  font-weight: 700;
   opacity: 1;
 }
 .numbered-pagination .pagination-page:not(:disabled):hover {

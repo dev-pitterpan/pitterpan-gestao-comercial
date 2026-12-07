@@ -70,7 +70,7 @@ export default function TablePagination(
     current = false,
   ) {
     const disabled = busy || target < 1 || target > pages || current;
-    const className = `admin-button pagination-page${current ? " is-current" : ""}`;
+    const className = `pagination-page${current ? " is-current" : ""}`;
     const link = href(target);
     return link && !disabled ? (
       <Link className={className} href={link} scroll={false} aria-label={text}>
