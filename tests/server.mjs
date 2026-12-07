@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
+import maplibrePackage from "maplibre-gl/package.json" with { type: "json" };
 import {
   hashPassword,
   signSession,
@@ -67,6 +68,15 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
     const get = (path, options = {}) =>
       fetch(base + path, { redirect: "manual", ...options });
     assert.equal((await get("/api/health/")).status, 200);
+    const workerResponse = await get(
+      `/vendor/maplibre/${maplibrePackage.version}/maplibre-gl-worker.mjs`,
+    );
+    assert.equal(workerResponse.status, 200);
+    assert.match(
+      workerResponse.headers.get("content-type") || "",
+      /javascript/,
+    );
+    assert.match(await workerResponse.text(), /MapLibre GL JS/);
     const catalogResponse = await get("/api/catalogs/natal/");
     assert.equal(catalogResponse.status, 200);
     const { catalog } = await catalogResponse.json();
