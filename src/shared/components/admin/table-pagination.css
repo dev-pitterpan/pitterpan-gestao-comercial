@@ -117,6 +117,8 @@
   width: 100%;
 }
 .numbered-pagination.is-compact .pagination-page {
+  flex: 0 0 24px;
+  width: 24px;
   min-width: 24px;
   min-height: 30px;
   height: 30px;
