@@ -416,3 +416,13 @@ Na validação da entrega, a auditoria de dependências exigiu atualizar somente
 ### Contraste da paginação · 07/12/2026
 
 A página atual usa fundo azul suave e número azul escuro. Os botões numerados não herdam mais a classe genérica `admin-button`, evitando que o tema global sobrescreva o contraste do número e as dimensões do controle. Navegação, filtros e totais permanecem com o mesmo comportamento.
+
+### Explorador de entregas · 07/12/2026
+
+O mapa de entregas passa a usar um painel único, com cartografia vetorial clara em azul, contornos de países e marcadores municipais agrupados conforme o zoom. Substitui o visual pontilhado e a lista de destaques separada. Não há requisições para provedores de mapas nem envio de endereços a terceiros; a base Natural Earth e as coordenadas municipais existentes continuam locais.
+
+O gestor pode arrastar, ampliar/reduzir, reenquadrar destinos, expandir o painel e alternar entre pedidos e unidades. Clicar em um país aplica o filtro geográfico existente; clicar em agrupamentos aproxima; selecionar uma cidade pela lista ou pelo ponto destaca sua posição e abre um resumo de pedidos e unidades. A lista tem busca local sem distinção de acentos, ordenação pelo indicador e paginação numerada. Cidades sem coordenadas permanecem contabilizadas e acessíveis, com indicação explícita de que não possuem ponto.
+
+Os filtros e período continuam no topo do sistema. Durante uma nova consulta, o mapa anterior fica identificado como atualizando; falhas limpam os resultados e exibem o aviso de erro. Retiradas permanecem fora do mapa e atendimento concluído não é tratado como comprovação de entrega. A localização é aproximada por cidade, sem precisão de endereço ou rotas de veículos.
+
+Validação inclui busca por nome/UF, independência entre municípios homônimos, ordenação por indicador e conservação das quantidades durante agrupamento e separação pelo zoom.

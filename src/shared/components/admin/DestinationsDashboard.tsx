@@ -8,7 +8,6 @@ import {
   Globe2,
   ListFilter,
   X,
-  ArrowUpRight,
   Package,
   MapPin,
   Layers3,
@@ -114,7 +113,6 @@ export default function DestinationsDashboard() {
   useEffect(() => {
     const controller = new AbortController();
     setBusy(true);
-    setData(null);
     setError("");
     setCityPage(1);
     const query = new URLSearchParams({
@@ -138,8 +136,10 @@ export default function DestinationsDashboard() {
         if (!controller.signal.aborted) setData(body);
       })
       .catch((err) => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          setData(null);
           setError(err instanceof Error ? err.message : "Falha na consulta.");
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setBusy(false);
@@ -168,7 +168,7 @@ export default function DestinationsDashboard() {
     ...new Set([...(data?.countries || []), ...(country ? [country] : [])]),
   ];
   return (
-    <div className="delivery-command-center">
+    <div className="delivery-command-center delivery-explorer-page">
       <PageHeading
         eyebrow="INTELIGÊNCIA DE ENTREGAS"
         title="Mapa de entregas"
@@ -383,62 +383,6 @@ export default function DestinationsDashboard() {
             available={!!data}
             busy={busy}
           />
-          <aside className="delivery-leading-card">
-            <header>
-              <div>
-                <span>DESTINOS EM DESTAQUE</span>
-                <h2>Onde mais entregamos</h2>
-              </div>
-              <MapPin size={18} />
-            </header>
-            <p>Cidades com mais pedidos na seleção atual.</p>
-            {data?.cities.length ? (
-              <ol>
-                {cities.slice(0, 5).map((city, index) => (
-                  <li
-                    key={`${city.country}-${city.state}-${city.city}-${index}`}
-                  >
-                    <span className="delivery-leading-index">
-                      {String(index + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <strong>{city.city || "Cidade não informada"}</strong>
-                      <span>
-                        {[city.state, deliveryCountryName(city.country)]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </span>
-                      <i>
-                        <b
-                          style={{
-                            width: `${data.total ? (city.orders / data.total) * 100 : 0}%`,
-                          }}
-                        />
-                      </i>
-                    </div>
-                    <strong>
-                      {number(city.orders)}
-                      <small>pedidos</small>
-                    </strong>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <div className="delivery-panel-empty">
-                {busy ? (
-                  <PitterSpinner label="Consultando cidades…" />
-                ) : data ? (
-                  "Nenhum destino nesta seleção."
-                ) : (
-                  "Os destinos aparecem após a consulta."
-                )}
-              </div>
-            )}
-            <button type="button" onClick={() => setSection("destinations")}>
-              Explorar todos os destinos
-              <ArrowUpRight size={14} />
-            </button>
-          </aside>
         </div>
       ) : (
         <section className="delivery-detail-card">
@@ -526,9 +470,9 @@ export default function DestinationsDashboard() {
           <p>
             Pedidos pagos ou reembolsados, sem cancelados ou testes. Retiradas
             não entram no mapa. Atendimento concluído não comprova entrega ao
-            cliente. O mapa mundial agrupa por país, e o mapa de cidades usa
-            localização municipal aproximada, sem endereço individual. As
-            cidades agrupadas como “não informada” continuam contabilizadas.
+            cliente. O mapa permite explorar países e cidades com localização
+            municipal aproximada, sem endereço individual. As cidades agrupadas
+            como “não informada” continuam contabilizadas.
           </p>
         </details>
       </footer>
