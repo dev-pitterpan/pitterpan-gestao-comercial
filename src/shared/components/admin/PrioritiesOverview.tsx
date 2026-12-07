@@ -301,6 +301,7 @@ export default function PrioritiesOverview({
             </ol>
             <TablePagination
               label="Páginas da fila de prioridades"
+              pageParam="pendencias"
               page={data.page}
               pages={data.pages}
               range={`${number((data.page - 1) * SALES_PAGE_SIZE + 1)}–${number((data.page - 1) * SALES_PAGE_SIZE + data.orders.length)} de ${number(data.total)} pedidos nesta categoria`}

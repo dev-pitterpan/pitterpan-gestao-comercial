@@ -180,10 +180,8 @@ export default function SoldProductsHistory({
           label="Páginas de produtos vendidos"
           page={data.page}
           pages={data.pages}
-          hasNext={data.page < data.pages}
           busy={loading}
-          onPrevious={() => setPage(data.page - 1)}
-          onNext={() => setPage(data.page + 1)}
+          onPageChange={setPage}
         />
       )}
     </section>

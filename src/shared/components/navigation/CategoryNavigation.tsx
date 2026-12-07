@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
+import TablePagination from "../admin/TablePagination";
 import { catalogVisual } from "../../lib/catalog/visual";
 type CategoryData = {
   departments: { id: string; label: string; count: number }[];
@@ -135,25 +136,15 @@ export default function CategoryNavigation({
             <p role="status">Nenhuma categoria encontrada.</p>
           )}
           {data && (
-            <div className="category-navigation__pages">
-              <button
-                type="button"
-                disabled={loading || page <= 1}
-                onClick={() => setPage((value) => value - 1)}
-              >
-                Anterior
-              </button>
-              <small>
-                {page}/{data.pages}
-              </small>
-              <button
-                type="button"
-                disabled={loading || page >= data.pages}
-                onClick={() => setPage((value) => value + 1)}
-              >
-                Mais
-              </button>
-            </div>
+            <TablePagination
+              compact
+              label="Páginas de categorias"
+              page={data.page}
+              pages={data.pages}
+              range={`${data.total} categorias`}
+              busy={loading}
+              onPageChange={setPage}
+            />
           )}
         </div>
       )}

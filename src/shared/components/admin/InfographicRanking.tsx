@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import TablePagination from "./TablePagination";
 import { infographicPalette as chartPalette } from "../../lib/admin/infographic";
 import { distribution, chartDomain } from "../../lib/admin/infographic";
 import InfographicRadial from "./InfographicRadial";
@@ -114,30 +114,13 @@ export default function InfographicRanking({
         </div>
       )}
       {items.length > 6 && (
-        <div className="infographic-pagination">
-          <span>
-            {start + 1}–{Math.min(start + 6, items.length)} de {items.length}{" "}
-            grupos
-          </span>
-          <div>
-            <button
-              type="button"
-              disabled={safePage === 0}
-              onClick={() => setPage(safePage - 1)}
-              aria-label="Grupos anteriores"
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              type="button"
-              disabled={safePage + 1 >= pages}
-              onClick={() => setPage(safePage + 1)}
-              aria-label="Próximos grupos"
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </div>
+        <TablePagination
+          label="Páginas dos grupos do gráfico"
+          page={safePage + 1}
+          pages={pages}
+          range={`${start + 1}–${Math.min(start + 6, items.length)} de ${items.length} grupos`}
+          onPageChange={(page) => setPage(page - 1)}
+        />
       )}
       <p className="infographic-note">
         {participation

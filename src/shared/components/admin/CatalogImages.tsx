@@ -38,9 +38,18 @@ export default function CatalogImages() {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
-  const [data, setData] = useState<{ images: Photo[]; more: boolean }>({
+  const [data, setData] = useState<{
+    images: Photo[];
+    more: boolean;
+    page: number;
+    pages: number;
+    total: number;
+  }>({
     images: [],
     more: false,
+    page: 1,
+    pages: 1,
+    total: 0,
   });
   const [selection, setSelection] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,7 +83,7 @@ export default function CatalogImages() {
               ? failure.message
               : "Não foi possível carregar as imagens.",
           );
-          setData({ images: [], more: false });
+          setData({ images: [], more: false, page: 1, pages: 1, total: 0 });
         }
       })
       .finally(() => {
@@ -330,11 +339,11 @@ export default function CatalogImages() {
         </DragScroll>
         <TablePagination
           label="Páginas de imagens do catálogo"
-          page={loadError ? 1 : page}
-          hasNext={data.more}
+          page={data.page}
+          pages={data.pages}
+          range={`${data.total.toLocaleString("pt-BR")} imagens`}
           busy={loading || working}
-          onPrevious={() => setPage(page - 1)}
-          onNext={() => setPage(page + 1)}
+          onPageChange={setPage}
         />
       </section>
     </>

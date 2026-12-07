@@ -76,6 +76,11 @@ export default function AutoFilterForm({
         className={className}
         aria-busy={pending}
         onChange={(event) => {
+          if (
+            event.target instanceof HTMLElement &&
+            event.target.closest("[data-pagination-control]")
+          )
+            return;
           if (!(
             event.target instanceof HTMLInputElement &&
             event.target.type === "hidden"

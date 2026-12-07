@@ -522,6 +522,40 @@ test("vendas pagina de oito em oito, combina situação/categoria e mantém tota
     assert.equal(third.orders.length, 8);
     assert.equal(third.hasMore, false);
     assert.equal(third.nextCursor, null);
+    const direct = await readSalesOrders(db, store, 30, filter, undefined, 3);
+    assert.equal(direct.orderPage, 3);
+    assert.equal(direct.orderPages, 3);
+    assert.equal(direct.orderTotal, 24);
+    assert.deepEqual(
+      direct.orders.map((order) => order.id),
+      third.orders.map((order) => order.id),
+    );
+    const lastPage = await readSalesOrders(
+      db,
+      store,
+      30,
+      filter,
+      undefined,
+      999,
+    );
+    assert.equal(lastPage.orderPage, 3);
+    assert.deepEqual(
+      lastPage.orders.map((order) => order.id),
+      direct.orders.map((order) => order.id),
+    );
+    const noOrders = await readSalesOrders(
+      db,
+      store,
+      30,
+      { ...filter, category: "inexistente" },
+      undefined,
+      5,
+    );
+    assert.equal(noOrders.orderTotal, 0);
+    assert.equal(noOrders.orderPages, 1);
+    assert.equal(noOrders.orderPage, 1);
+    assert.equal(noOrders.orders.length, 0);
+
     assert.equal(
       new Set(
         [...first.orders, ...second.orders, ...third.orders].map((o) => o.id),

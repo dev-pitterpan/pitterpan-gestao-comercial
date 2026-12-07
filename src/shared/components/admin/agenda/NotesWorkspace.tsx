@@ -183,9 +183,7 @@ export default function NotesWorkspace({
           label="Páginas de notas"
           page={currentPage}
           pages={pages}
-          hasNext={currentPage < pages}
-          onPrevious={() => setPage(currentPage - 1)}
-          onNext={() => setPage(currentPage + 1)}
+          onPageChange={setPage}
         />
       </section>
       <NoteEditor

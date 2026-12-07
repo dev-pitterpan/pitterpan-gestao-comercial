@@ -168,10 +168,22 @@ export async function readSalesOrders(
   days: number,
   input: SalesFilters,
   pageCursor?: string,
+  requestedPage?: number,
 ) {
   const filters = salesFilterSchema.parse(input);
   const values: unknown[] = filterValues(store, days, filters);
-  const cursor = decodeOrderCursor(pageCursor);
+  const totals = await db.query<{ total: string }>(
+    `SELECT count(*)::text AS total FROM pitterpan_sales_orders o WHERE ${selection(filters)}`,
+    values,
+  );
+  const orderTotal = Number(totals.rows[0].total);
+  const orderPages = Math.max(1, Math.ceil(orderTotal / SALES_PAGE_SIZE));
+  const orderPage = Math.max(
+    1,
+    Math.min(orderPages, Math.floor(requestedPage || 1)),
+  );
+  const cursor =
+    requestedPage === undefined ? decodeOrderCursor(pageCursor) : null;
   let boundary = "";
   if (cursor) {
     values.push(cursor.date, cursor.id);
@@ -181,7 +193,7 @@ export async function readSalesOrders(
     `SELECT o.id,o.name,o.processed_at::text,o.financial_status,o.fulfillment_status,o.cancelled_at::text,o.currency,o.total::text,${currentTotalSql}::text AS current_total,${officialOutstandingSql}::text AS outstanding,o.received::text,o.refunded::text,(o.received-o.refunded)::text AS net,${orderDeliverySql} AS delivery_kind,to_jsonb(o)->>'shipping_charge' AS shipping_charge,COALESCE(to_jsonb(o)->>'shipping_charge_checked','false') AS shipping_charge_checked,COALESCE(to_jsonb(o)->>'delivery_label','') AS delivery_label,${customerColumns}
      FROM pitterpan_sales_orders o ${customerJoin}
      WHERE ${selection(filters)}${boundary}
-     ORDER BY o.processed_at DESC,o.id DESC LIMIT ${SALES_PAGE_SIZE + 1}`,
+     ORDER BY o.processed_at DESC,o.id DESC LIMIT ${SALES_PAGE_SIZE + 1}${requestedPage !== undefined ? ` OFFSET ${(orderPage - 1) * SALES_PAGE_SIZE}` : ""}`,
     values,
   );
   const orders = rows.slice(0, SALES_PAGE_SIZE);
@@ -193,6 +205,9 @@ export async function readSalesOrders(
   const last = orders.at(-1);
   const hasMore = rows.length > SALES_PAGE_SIZE;
   return {
+    orderPage,
+    orderPages,
+    orderTotal,
     orders,
     orderPreviews: Object.fromEntries(previews),
     hasMore,

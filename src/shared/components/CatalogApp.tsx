@@ -2,7 +2,7 @@
 import { catalogDocumentClasses } from "../lib/catalog/document-theme";
 
 import type { CatalogPageData } from "../types/catalog";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import TablePagination from "./admin/TablePagination";
 import LoadingState from "./LoadingState";
 import { useCatalogPage } from "../hooks/useCatalogPage";
 import { publicCatalogUrl } from "../lib/routes";
@@ -302,27 +302,16 @@ function CatalogPage({
           </div>
         )}
         {catalog.pagination && (
-          <nav className="catalog-pagination" aria-label="Páginas de produtos">
-            <button
-              type="button"
-              disabled={fetching || catalog.pagination.page <= 1}
-              onClick={() => setPage(catalog.pagination!.page - 1)}
-            >
-              <ChevronLeft size={18} aria-hidden="true" /> Anterior
-            </button>
-            <span>
-              Página {catalog.pagination.page} de {catalog.pagination.pages}
-            </span>
-            <button
-              type="button"
-              disabled={
-                fetching || catalog.pagination.page >= catalog.pagination.pages
-              }
-              onClick={() => setPage(catalog.pagination!.page + 1)}
-            >
-              Próxima <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </nav>
+          <div className="catalog-pagination">
+            <TablePagination
+              label="Páginas de produtos do catálogo"
+              page={catalog.pagination.page}
+              pages={catalog.pagination.pages}
+              range={`${catalog.pagination.total} produtos`}
+              busy={fetching}
+              onPageChange={setPage}
+            />
+          </div>
         )}
       </CatalogShell>
       {isClient && (

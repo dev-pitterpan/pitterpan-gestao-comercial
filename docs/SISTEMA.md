@@ -58,7 +58,6 @@ Pedidos cancelados têm faixa coral e o selo **Cancelado**. Reembolsos com valor
 
 Pedidos e Recebimentos também consultam em lote a última tentativa de reembolso na Shopify para os pedidos pagos da página. Tentativas com falha ou pendentes têm selo próprio e não são somadas ao valor estornado. Uma tentativa concluída substitui o aviso anterior.
 
-
 Recebimentos, estornos e relatórios de evolução que usavam a visualização triangular adotam a área suave em fundo claro, com a opção de colunas arredondadas. A curva percorre os valores originais, respeita lacunas e mantém a comparação histórica quando disponível. Comparações por categoria usam colunas arredondadas no modo comparativo.
 
 ### Identidade e gráficos financeiros
@@ -198,7 +197,6 @@ A Gestão usa uma base clara inspirada na organização do painel Healthy e no t
 
 No desktop, sidebar e conteúdo têm moldura discreta, sem faixa colorida superior. Em larguras menores, o tema preserva o menu móvel e remove a moldura para aproveitar a tela. Não altera regras financeiras, fontes de dados, permissões ou sincronização. A prévia temporária de teste usa somente dados fictícios locais; nenhum dado de demonstração é publicado ou gravado no banco da operação.
 
-
 ## Ambiente de trabalho — reformulação estrutural de 24/11/2026
 
 A navegação administrativa usa dois níveis: uma barra fixa de módulos e um painel contextual de rotinas, recolhível no desktop e apresentado como gaveta no celular. A pesquisa localiza rotinas entre todos os módulos permitidos ao usuário. As permissões continuam centralizadas no servidor; itens futuros permanecem identificados como “Em breve”.
@@ -208,7 +206,6 @@ A visão geral usa 30 dias por padrão e separa indicadores comerciais, desempen
 Arquivos estruturais: `workspace-navigation.ts` define os módulos e as regras de seleção; `WorkspaceNavigation.tsx` apresenta as duas camadas; `DashboardShell.tsx` controla a navegação e o foco; `workspace.css` contém o layout e seus pontos de quebra. `SalesActivity.tsx` apresenta o calendário. `document-theme.ts` preserva as classes de fontes e acessibilidade ao trocar os temas do catálogo.
 
 Validação: testes automatizados de permissões, rotas, filtros e preservação de classes; compilação de produção e verificação HTTP. A homologação visual em navegadores e dispositivos reais continua necessária.
-
 
 ## Categorias de conteúdo e filtros — 24/11/2026
 
@@ -222,7 +219,6 @@ O período dos pedidos continua visível. `SalesFilterPanel.tsx` reúne os demai
 
 `content.css` aplica superfícies claras, tipografia Geist e cores semânticas somente ao conteúdo administrativo; não altera a geometria nem os estilos da sidebar. O painel de desempenho usa quatro indicadores reais: recebido após reembolsos, pedidos pagos não cancelados, ticket desses pedidos e reembolsos dos pedidos do período. Valores de moedas diferentes permanecem separados. O calendário e a série principal continuam distinguindo ausência de dados de valores zero. Não há migração de banco nesta mudança.
 
-
 ## Central de prioridades — 24/11/2026
 
 A categoria Prioridades tem componente e consulta próprios (`PrioritiesOverview.tsx` e `priority-queue.ts`), sem carregar o relatório financeiro. A antiga prévia de cinco pedidos e a repetição de indicadores foram substituídas por uma fila paginada de oito pedidos, cobrindo todo o histórico importado. As categorias Todas, A preparar e Retiradas prontas têm URLs próprias; a ordenação aceita mais antigos ou mais recentes e a paginação é recalculada quando necessário.
@@ -232,7 +228,6 @@ Contagens e linhas usam a mesma regra `awaitingFulfillmentSql`: loja correta, pe
 O resumo compacto apresenta pedidos a preparar, retiradas prontas e a idade do pedido mais antigo. Cada linha mostra foto de um item ativo, título, quantidade de itens/unidades, cliente, data, valor original, situação, modalidade e conferência de atendimento. Ausência de imagem usa o placeholder existente. “Há N dias” mede dias de calendário em Brasília desde o pedido e não significa prazo vencido ou atraso de entrega. A sincronização ausente, antiga ou em andamento fica explícita.
 
 `priorities.css` contém layout próprio, sem posicionamento absoluto nem áreas nomeadas de grid. A antiga regra global `#overview-pending { grid-area: pending }`, que criava colunas implícitas e deslocava o card, foi restrita ao componente legado. A sidebar e os outros módulos mantêm a estrutura. Nenhuma migração ou alteração de dados é necessária.
-
 
 ## Distribuição mundial de entregas — 24/11/2026
 
@@ -244,13 +239,11 @@ O mapa mundial usa um card horizontal escuro, países/bandeiras e quantidades no
 
 `DeliveryMapView.tsx` apresenta um único mapa escuro: `DeliveryMap.tsx` usa Leaflet com cartografia pontilhada local em Canvas, projeção Web Mercator e agrupamento de cidades por distância na tela. Selecionar um país destacado aproxima seu contorno e exibe seus municípios localizados; clicar em um agrupamento aproxima os pontos, e clicar ou focar um ponto consulta pedidos/unidades. O botão de retorno limpa o país e volta ao mundo. `delivery-map-geometry.ts` projeta os contornos e identifica o país clicado por seus polígonos. A antiga URL `painel=cities` abre esse mesmo mapa, sem duplicação. `DestinationsDashboard.tsx` apresenta a organização completa da seção e mantém os filtros e os estados de carregamento/erro. O mapa mundial não depende de tiles, geocodificação, chaves ou novas bibliotecas. O filtro `country` é validado pela API e aplicado sobre o mesmo conjunto de destinos usado nos demais indicadores. Não há migração nem mudança de permissões.
 
-
 ## Atendimento fixado e navegação — 24/11/2026
 
 Ao fixar uma janela de conferência à esquerda, a navegação atual (`workspace-navigation`) acompanha o mesmo deslocamento `--fulfillment-left-width` usado pela aplicação. A regra anterior abrangia somente a sidebar legada e deixava o menu atual atrás da janela. O deslocamento continua restrito ao modo de encaixe desktop, a partir de 1100px, e desaparece ao soltar ou fechar a janela. O cabeçalho atual também participa da quebra de linha usada quando há painéis fixados.
 
 As larguras continuam sendo calculadas pelo gerenciador de janelas, inclusive durante redimensionamento e com painéis dos dois lados. Nenhuma mudança de dados, permissões ou migração foi necessária.
-
 
 ## Códigos permanentes de rotinas — 24/11/2026
 
@@ -284,11 +277,9 @@ A rotina 5001 mantém os mesmos dados, permissões e endpoints de agenda, fornec
 
 Verificação visual executada em uma prévia isolada com componentes e estilos reais, compromissos fictícios e adaptador de rotas apenas para a prévia. Foram conferidos desktop, viewport de 390px, ausência de overflow horizontal, diálogo, seletor de data, retorno de foco, setas, troca de mês e Hoje. Não foram criados compromissos ou alterados dados no ambiente de produção. A prévia não substitui validação da sessão autenticada no site. Sem novas dependências ou migração de banco.
 
-
 ### Consulta direta de pedidos e destinos — 25/11/2026
 
 Em **Conferir itens**, o endereço de entrega é consultado na Shopify ao abrir o pedido. A rota continua limitada aos perfis autorizados, retorna uma resposta sem cache e preserva a conferência caso o endereço esteja ausente ou indisponível. A lista de Pedidos mostra **Sem envio a atender** quando a Shopify sinaliza que o atendimento não é necessário e nenhuma modalidade de entrega foi registrada.
-
 
 O botão “Refinar consulta” e os assuntos aninhados foram retirados de vendas e do mapa de entregas. `SalesFilterPanel` mostra diretamente Pagamento, Atendimento, Entrega e Categoria, com rótulos permanentes e seleção atual visível. A busca textual duplicada por situação foi removida; o seletor conserva os estados suportados e só mostra o estado legado NO_MATCH quando já selecionado. Recebimentos e reembolsos exibem apenas entrega/categoria, preservando seu escopo financeiro. O período permanece no cabeçalho e não é redefinido por Limpar filtros. Mudanças continuam combinadas, automáticas e reiniciam a paginação; categoria mantém o debounce existente.
 
@@ -310,7 +301,6 @@ Na visão geral sem critérios adicionais, apenas o período e a moeda são nece
 
 Validação desta entrega: 136 testes de domínio, build de produção, TypeScript, formatação e testes HTTP de permissões/rotas antigas e dos módulos, incluindo resumo com filtros explícitos e ausência de atendimento oculto nas visões financeiras. Prévia isolada com componentes reais e dados fictícios conferiu composição desktop, contraste do indicador escuro, modos linha/barras, troca recebido/líquido, contexto e período entre as opções financeiras e largura de 390px sem overflow. Nenhum pedido ou pagamento foi alterado durante a validação visual.
 
-
 ### Identidade visual azul e coral — 25/11/2026
 
 A identidade da gestão usa a referência de azul profundo #023661, quase preto #0A0C12, grafite #3F3A42 e cinza #76828E. O laranja da referência foi adaptado para coral avermelhado #C4473D. Fundos claros e cinzas derivados equilibram o contraste; a paleta dos gráficos não introduz verde, rosa ou lilás. `brand.css`, importado após os estilos legados no layout protegido, define os tokens da identidade e os aplica à sidebar, navegação, cabeçalhos, seletores, agenda e mapa. Os seletores ficam sob `.admin-app.workspace-shell`, preservando os temas dos catálogos públicos e do login.
@@ -319,7 +309,6 @@ O Resumo Shopify usa azul profundo no indicador principal, azuis nos gráficos e
 
 Validação: 136 testes, TypeScript, build, formatação e testes HTTP do painel passaram. Prévia isolada com componentes reais verificou os estilos calculados do cartão principal (azul #023661 com texto branco) e do destaque coral, gráfico azul em linha/barras e viewport de 390px sem overflow horizontal. Contrastes de branco sobre azul/coral são, respectivamente, 12,33:1 e 4,87:1; isso não equivale a uma auditoria de contraste de todos os estados do sistema. A verificação visual não gravou dados.
 
-
 ### Paleta estrita, sem rosa/lilás/verde — 25/11/2026
 
 A revisão anterior ainda permitia fundos rosados em estados de reembolso/cancelamento e tons próprios em análises, calendário e ícones sazonais do catálogo. Esta revisão elimina esses tons de todos os estilos da gestão e dos ícones SVG administrativos. Azul #023661, quase preto #0A0C12, grafite #3F3A42, cinza #76828E e coral avermelhado #C4473D passam a ser as referências. Branco e cinzas neutros compõem as superfícies; os azuis derivados ficam nos gráficos/seleções. Fundos de destaque deixam de misturar coral com branco, pois essa mistura gerava rosa. Reembolsos e alertas usam coral sólido como detalhe sobre fundo neutro. Sucesso/pagamento confirmado usa azul, preservando o rótulo do estado.
@@ -327,7 +316,6 @@ A revisão anterior ainda permitia fundos rosados em estados de reembolso/cancel
 Classes legadas `rose`, `violet`, `green` e `amber` permanecem como identificadores de estados, mas já não definem rosa, lilás, verde ou amarelo. `brand.css` também cobre os aliases do CSS administrativo de base, sem alterar login. Ícones do catálogo e de entrega seguem a mesma paleta; fotos de produtos, logotipo e bandeiras preservam suas imagens reais. Não há alteração de filtros, valores, status, permissões ou navegação. Sem dependências ou migração.
 
 Validação: 136 testes de domínio, TypeScript e build de produção passaram; testes HTTP conferem rotas e isolamento. A revisão estática cobriu todos os estilos de `styles/admin`, exceto o tema separado de login, e as cores inline dos ícones administrativos. Prévia isolada confirmou que reembolsos têm fundo RGB(248,248,248) e cancelamentos RGB(251,251,251), ambos neutros, com detalhes em azul/coral. Não foram alterados dados ou imagens reais de produtos.
-
 
 ### Padrões financeiros de gráficos — 25/11/2026
 
@@ -338,7 +326,6 @@ O resumo comercial adapta a referência de fluxo, anel e evolução com barras/l
 O fluxo usa SVG decorativo com valores em HTML e links acessíveis. Em celular, as linhas decorativas cedem lugar ao anel e aos valores em blocos legíveis. Sem novas dependências, alteração de dados ou migração.
 
 Validação: 137 testes, TypeScript e build, incluindo composição integral, parcial, sem recebimento, reembolso excedente e dados inválidos. Prévia isolada dos componentes reais conferiu desktop e viewport de 390px sem overflow horizontal, presença simultânea de barras e curva no modo combinado, alternância recebido/líquido e consulta por setas do teclado. Os testes HTTP preservam as rotas/permissões do painel; não houve alteração de pedidos ou pagamentos.
-
 
 ### Resumo comercial em bento — 25/11/2026
 
@@ -351,7 +338,6 @@ O antigo painel de fluxo e seus estilos (`FinancialFlowChart`, `financial-patter
 Validação: 139 testes, TypeScript e build de produção. Os novos testes conferem agrupamento semanal entre anos, totais com dados desconhecidos, valores negativos, alinhamento de calendário e janela de 35 dias. Prévia isolada com componentes reais verificou a grade desktop, seleção de semana por teclado, leitura do dia no calendário e viewport de 390px sem rolagem horizontal. As rotas protegidas e o isolamento permanecem cobertos pelos testes HTTP. Nenhum pedido, pagamento ou produto foi alterado.
 
 A Visão Geral inicial também usa os novos gráficos em `BentoPerformance`, alimentados pelo mesmo snapshot comercial já carregado pelo servidor. O gráfico antigo de performance foi substituído ali; os atalhos de indicadores e os avisos da importação permanecem. O calendário passa a mostrar valores recebidos por data do pedido, com esse nome explícito, sem misturar moedas. O resumo e o início compartilham os mesmos componentes de colunas, composição e intensidade.
-
 
 ### Gráficos por finalidade — 25/11/2026
 
@@ -369,7 +355,6 @@ Validação: 141 testes unitários, tipos, build e rotas HTTP; prévia dos gráf
 
 A conferência online também removeu o limite legado de 740 px da seção de recebimentos: o gráfico financeiro usa toda a largura do módulo, sem moldura externa duplicada. Havendo várias moedas, cada gráfico continua separado e a grade adapta o número de colunas à largura disponível.
 
-
 ### Geometria da referência de infográficos — 25/11/2026
 
 A segunda revisão segue mais de perto a linguagem visual da referência enviada: fundo grafite pontilhado, divisórias finas, ícones centrais, rótulos com linhas de chamada e gráficos em SVG próprios. A estrutura da sidebar e a paleta azul/grafite/coral permanecem. O novo `reference-charts.css`, após a base de gráficos, controla a apresentação compacta; não altera catálogos públicos nem login.
@@ -383,7 +368,6 @@ A segunda revisão segue mais de perto a linguagem visual da referência enviada
 A evolução temporal agora abre em picos triangulares, com opção de colunas e área, mantendo as datas, agrupamento semanal quando disponível e as lacunas desconhecidas. O valor inicial destacado é o maior valor real da série, identificado pela data; a seleção passa a mostrar o dia consultado. O calendário de intensidade conserva seus dados e passa a usar marcadores circulares. A composição bento do Resumo e da Visão Geral usa os novos desenhos. A mudança não cria dados, dependências ou migrações.
 
 Verificação: 143 testes unitários, TypeScript, formatação, build e testes HTTP; prévia desktop e largura de celular de 390 px sem rolagem horizontal, seleção dos setores, paginação, consulta dos picos por teclado, estados sem base e dados ausentes. As figuras de teste usam dados fictícios fora do repositório.
-
 
 ### Miniaturas nos pedidos e identificação de entregas — 26/11/2026
 
@@ -416,3 +400,15 @@ Pagamento, Atendimento, Entrega e Categoria ficam na barra global superior, ao l
 As opções ficam recolhidas em categorias clicáveis no cabeçalho, sem cartões de filtros no conteúdo. Pedidos e Financeiro usam os critérios aplicáveis ao módulo; Produtos, Ofertas e Estoque têm Categoria, Marca e Estoque. Em Entregas, o grupo Destinos reúne os critérios geográficos e operacionais. Clientes, Análises, Histórico de alterações, Catálogos, Imagens e Checkouts mantêm período, busca ou filtros no cabeçalho, conforme a rotina. O calendário de Pedidos e Financeiro continua junto às abas internas.
 
 Os campos de formulários GET permanecem no formulário original: apenas os botões dos grupos são movidos. Os painéis usam popovers ancorados no botão, com Escape, fechamento ao clicar fora, foco de entrada e limites da tela. Menus de seleção mantêm navegação por teclado e sinalizam critérios ativos. Exportações e pesquisas únicas são preservadas.
+
+### Paginação numerada · 07/12/2026
+
+As listas usam o componente compartilhado TablePagination: números de página, primeira/última página, reticências para intervalos extensos, página atual destacada, total e acesso direto por “Ir para”. As setas são atalhos complementares. A navegação preserva filtros, busca, ordenação e paginações independentes (por exemplo, o ranking e os pedidos do cliente). Ao alterar filtros, as listas reiniciam sua paginação; páginas que deixaram de existir são limitadas ao último resultado válido.
+
+O padrão cobre produtos, ofertas, estoque, pedidos, financeiro, prioridades, clientes e suas compras, histórico, imagens, produtos vendidos, destinos, relatórios, fornecedores, notas, grupos de gráficos e listas de produtos/categorias dos catálogos. Pedidos e Financeiro passam a consultar páginas numéricas diretamente no PostgreSQL, com total sob os mesmos filtros e ordenação estável por data e ID. A API preserva o cursor anterior por compatibilidade e oferece orderPage; não é necessário percorrer páginas intermediárias. Imagens retornam contagem e total de páginas do conjunto filtrado. Não há migração de banco.
+
+Checkouts utilizam um índice leve de cursores da Shopify para permitir acesso por número. O índice armazena somente as fronteiras de páginas e a contagem, usa uma janela de leitura por minuto e cache de até 60 segundos; o frete é consultado somente para os 25 itens da página escolhida. Os detalhes preservam o período e a página da lista.
+
+O acesso direto valida números inteiros dentro do total, tem rótulos acessíveis, funciona por Enter e fica desabilitado durante o carregamento. Seu campo não participa do formulário de filtros, evitando que digitar uma página reinicie a consulta.
+
+Na validação da entrega, a auditoria de dependências exigiu atualizar somente `cross-spawn` (7.1.2) e `ws` (8.23.1) no lockfile, sem alterar as dependências diretas. Os controles compactos também mantêm largura fixa para caber na navegação de categorias.

@@ -288,6 +288,7 @@ export default async function CustomerRankingPage({
             {data.orderPages > 1 && (
               <TablePagination
                 label="Páginas de pedidos do cliente"
+                pageParam="pedidos"
                 page={data.orderPage}
                 pages={data.orderPages}
                 hrefs={{

@@ -41,21 +41,35 @@ export async function listImages(
   db: SqlClient = database(),
 ) {
   await ensureCatalogImages(db);
-  const { rows } = await db.query(
-    `WITH sources AS (${sources}), inventory AS (
+  const inventory = `WITH sources AS (${sources}), inventory AS (
       SELECT coalesce(s.source,c.source) AS source, coalesce(s.name,c.name) AS name,
         coalesce(s.sku,c.sku) AS sku, coalesce(c.status,'pending') AS status,
         s.source IS NOT NULL AS active, c.original_format,c.original_width,c.original_height,
         c.original_bytes,c.webp_bytes,c.processed_at,c.error
       FROM sources s FULL JOIN pitterpan_catalog_images c ON c.source=s.source
     )
-    SELECT * FROM inventory
-    WHERE ($1='' OR strpos(lower(name), lower($1))>0 OR strpos(lower(sku), lower($1))>0)
-    AND ($2='' OR status=$2) AND ($4::int=0 OR processed_at >= now() - $4::int * interval '1 day')
-    ORDER BY active DESC,processed_at DESC NULLS LAST,source LIMIT 41 OFFSET $3`,
-    [search, status, (page - 1) * 40, days],
+`;
+  const where = `WHERE ($1='' OR strpos(lower(name),lower($1))>0 OR strpos(lower(sku),lower($1))>0)
+    AND ($2='' OR status=$2) AND ($3::int=0 OR processed_at >= now() - $3::int * interval '1 day')`;
+  const values = [search, status, days];
+  const count = await db.query<{ total: string }>(
+    `${inventory} SELECT count(*)::text AS total FROM inventory ${where}`,
+    values,
   );
-  return { images: rows.slice(0, 40), more: rows.length > 40 };
+  const total = Number(count.rows[0].total);
+  const pages = Math.max(1, Math.ceil(total / 40));
+  const currentPage = Math.max(1, Math.min(pages, Math.floor(page) || 1));
+  const { rows } = await db.query(
+    `${inventory} SELECT * FROM inventory ${where} ORDER BY active DESC,processed_at DESC NULLS LAST,source LIMIT 40 OFFSET $4`,
+    [...values, (currentPage - 1) * 40],
+  );
+  return {
+    images: rows,
+    more: currentPage < pages,
+    page: currentPage,
+    pages,
+    total,
+  };
 }
 
 async function download(source: string) {

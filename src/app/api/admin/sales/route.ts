@@ -64,6 +64,20 @@ export async function GET(request: Request) {
   )
     return Response.json({ error: "Filtros inválidos." }, { status: 400 });
   const orderCursor = url.searchParams.get("orderCursor") || undefined;
+  const orderPage = url.searchParams.has("orderPage")
+    ? Number(url.searchParams.get("orderPage"))
+    : undefined;
+  if (
+    orderPage !== undefined &&
+    (!Number.isSafeInteger(orderPage) ||
+      orderPage < 1 ||
+      orderPage > 100000 ||
+      orderCursor)
+  )
+    return Response.json(
+      { error: "Página de pedidos inválida." },
+      { status: 400 },
+    );
   if (
     !parsed.success ||
     (url.searchParams.has("view") &&
@@ -113,6 +127,7 @@ export async function GET(request: Request) {
                       days,
                       parsed.data,
                       orderCursor,
+                      orderPage,
                     )
                   : await readSales(
                       db,

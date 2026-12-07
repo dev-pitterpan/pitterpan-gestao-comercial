@@ -1,3 +1,6 @@
+import TablePagination from "@shared/components/admin/TablePagination";
+import { unstable_cache } from "next/cache";
+import { checkoutPageIndex } from "@shared/server/sales/checkout-pagination";
 import { PageHeading } from "@shared/components/admin/Primitives";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -57,25 +60,49 @@ const price = (value: Money | null) =>
 export default async function CheckoutsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ id?: string; after?: string; days?: string }>;
+  searchParams: Promise<{
+    id?: string;
+    after?: string;
+    days?: string;
+    page?: string;
+  }>;
 }) {
   await requireSession(["admin", "gestor"]);
   const params = await searchParams;
   const days = params.days === "7" ? "7" : "30";
   const listHref = `${path}?days=${days}`;
-  const cursor =
-    typeof params.after === "string" && params.after.length <= 1024
-      ? params.after
-      : null;
-  const returnHref = cursor
-    ? listHref + "&after=" + encodeURIComponent(cursor)
-    : listHref;
   const id =
     typeof params.id === "string" && /^\d{1,20}$/.test(params.id)
       ? params.id
       : null;
   async function load() {
     const start = shiftDate(todayDate(), 1 - Number(days));
+    const snapshot = new Date(
+      Math.floor(Date.now() / 60000) * 60000,
+    ).toISOString();
+    const filter = `created_at:>='${start}T00:00:00-03:00' created_at:<='${snapshot}'`;
+    const index = await unstable_cache(
+      () => checkoutPageIndex(salesClient(), filter),
+      [
+        "sales-checkout-pages-v1",
+        salesConfig().SHOPIFY_SALES_STORE_DOMAIN,
+        process.env.SHOPIFY_API_VERSION || "2026-07",
+        filter,
+      ],
+      { revalidate: 60 },
+    )();
+    const requested = Number(params.page || 1);
+    const legacy =
+      !params.page && params.after
+        ? index.cursors.indexOf(params.after) + 1
+        : 0;
+    const page = Math.max(
+      1,
+      Math.min(
+        index.pages,
+        legacy || (Number.isSafeInteger(requested) ? requested : 1),
+      ),
+    );
     const { abandonedCheckouts } = await salesClient().query<{
       abandonedCheckouts: {
         nodes: Checkout[];
@@ -88,11 +115,8 @@ export default async function CheckoutsPage({
       }
     }`,
       {
-        after:
-          typeof params.after === "string" && params.after.length <= 1024
-            ? params.after
-            : null,
-        filter: `created_at:>='${start}T00:00:00-03:00'`,
+        after: index.cursors[page - 1],
+        filter,
       },
     );
     const ids = abandonedCheckouts.nodes.flatMap(
@@ -104,12 +128,13 @@ export default async function CheckoutsPage({
     return {
       rows: abandonedCheckouts.nodes,
       shipping,
-      next: abandonedCheckouts.pageInfo.hasNextPage
-        ? abandonedCheckouts.pageInfo.endCursor
-        : null,
+      page,
+      pages: index.pages,
+      total: index.total,
     };
   }
   const data = await load().catch(() => null);
+  const returnHref = `${listHref}&page=${data?.page || 1}`;
 
   return (
     <div className={styles.workspace}>
@@ -198,21 +223,22 @@ export default async function CheckoutsPage({
                   };
                 })}
               />
-              <div className={styles.toolbar}>
-                {params.after && (
-                  <Link className={styles.button} href={listHref}>
-                    Primeira página
-                  </Link>
-                )}
-                {data.next && (
-                  <Link
-                    className={styles.button}
-                    href={listHref + "&after=" + encodeURIComponent(data.next)}
-                  >
-                    Próxima página
-                  </Link>
-                )}
-              </div>
+              <TablePagination
+                label="Páginas de checkouts"
+                page={data.page}
+                pages={data.pages}
+                range={`${data.total} checkouts`}
+                hrefs={{
+                  previous:
+                    data.page > 1
+                      ? `${listHref}&page=${data.page - 1}`
+                      : undefined,
+                  next:
+                    data.page < data.pages
+                      ? `${listHref}&page=${data.page + 1}`
+                      : undefined,
+                }}
+              />
             </>
           )}
         </section>
