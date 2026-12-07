@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -37,14 +37,44 @@ export default function DeliveryMapView({
   available: boolean;
   busy: boolean;
 }) {
+  const panel = useRef<HTMLElement>(null);
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     if (!expanded) return;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    panel.current
+      ?.querySelector<HTMLButtonElement>('button[aria-label="Recolher mapa"]')
+      ?.focus();
     const close = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setExpanded(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setExpanded(false);
+      }
+      if (event.key === "Tab" && panel.current) {
+        const controls = [
+          ...panel.current.querySelectorAll<HTMLElement>(
+            'button:not(:disabled),a[href],input:not(:disabled),[tabindex="0"]',
+          ),
+        ].filter((element) => element.getClientRects().length);
+        const first = controls[0],
+          last = controls.at(-1);
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }
     };
     window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("keydown", close);
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus();
+    };
   }, [expanded]);
   const [metric, setMetric] = useState<DeliveryMetric>("orders"),
     [query, setQuery] = useState(""),
@@ -70,10 +100,28 @@ export default function DeliveryMapView({
     setPage(1);
   }, [country]);
   function selectCity(item: DeliveryCity) {
-    setSelected(deliveryCityKey(item));
+    const key = deliveryCityKey(item);
+    setSelected(key);
+    const inFiltered = filtered.findIndex(
+      (city) => deliveryCityKey(city) === key,
+    );
+    if (inFiltered >= 0) setPage(Math.floor(inFiltered / 6) + 1);
+    else {
+      setQuery("");
+      setPage(
+        Math.floor(
+          filterDeliveryCities(cities, "", metric).findIndex(
+            (city) => deliveryCityKey(city) === key,
+          ) / 6,
+        ) + 1,
+      );
+    }
   }
   return (
     <section
+      ref={panel}
+      role={expanded ? "dialog" : undefined}
+      aria-modal={expanded || undefined}
       className={`delivery-explorer${expanded ? " is-expanded" : ""}`}
       aria-label="Explorador de entregas"
       aria-busy={busy}
@@ -81,8 +129,8 @@ export default function DeliveryMapView({
       <header className="delivery-explorer-heading">
         <div>
           <span className="delivery-explorer-eyebrow">VISÃO GEOGRÁFICA</span>
-          <h2>O alcance das suas entregas</h2>
-          <p>Explore os destinos e acompanhe a concentração dos pedidos.</p>
+          <h2>Distribuição das entregas</h2>
+          <p>Uma visão dos destinos, do Brasil até cada cidade.</p>
         </div>
         <div
           className="delivery-explorer-switch"

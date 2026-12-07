@@ -426,3 +426,17 @@ O gestor pode arrastar, ampliar/reduzir, reenquadrar destinos, expandir o painel
 Os filtros e período continuam no topo do sistema. Durante uma nova consulta, o mapa anterior fica identificado como atualizando; falhas limpam os resultados e exibem o aviso de erro. Retiradas permanecem fora do mapa e atendimento concluído não é tratado como comprovação de entrega. A localização é aproximada por cidade, sem precisão de endereço ou rotas de veículos.
 
 Validação inclui busca por nome/UF, independência entre municípios homônimos, ordenação por indicador e conservação das quantidades durante agrupamento e separação pelo zoom.
+
+### Mapa detalhado com MapLibre · 07/12/2026
+
+A implementação vetorial simplificada foi substituída por **MapLibre GL JS 6.21**, com a base clara Positron do OpenFreeMap. Ruas, bairros, nomes das localidades e limites passam a acompanhar o nível de zoom. A paleta da base é suavizada em azul/cinza; marcadores de pedidos/unidades continuam azuis, com destino selecionado em vermelho queimado. Dados de pedidos permanecem no navegador: os provedores recebem somente as requisições da cartografia de fundo, sem nomes de clientes, identificadores de pedidos ou endereços individuais.
+
+O worker do MapLibre é servido pelo próprio projeto, no caminho versionado `/vendor/maplibre/<versão>/maplibre-gl-worker.mjs`. `scripts/prepare-maplibre.mjs`, executado automaticamente nos hooks `predev` e `prebuild`, copia o worker e a licença da dependência instalada. A pasta gerada é ignorada pelo Git; não há worker carregado por CDN. A verificação HTTP confirma que o worker está publicado com conteúdo JavaScript e versão compatível.
+
+O painel foi refinado com lista lateral de leitura mais confortável e resumo do destino abaixo do mapa, sem encobrir os pontos. Selecionar um marcador sincroniza também a página da lista, inclusive quando há busca local ativa. O painel expandido controla foco, fecha com Escape, restaura o foco e bloqueia a rolagem da página ao fundo. Gestos cooperativos no mapa vetorial evitam capturar a rolagem normal da tela.
+
+**Compatibilidade:** quando a inicialização informa ausência de WebGL2, o sistema usa automaticamente Leaflet com tiles padrão do OpenStreetMap, carregados somente para a área visível, sem prefetch nem download offline, com cache normal do navegador e atribuição visível. Esse modo mantém zoom, busca, agrupamentos, seleção e expansão do mesmo painel. Erros de rede mostram aviso e opção de tentar novamente, preservando a consulta na lista. Atribuições dos fornecedores permanecem visíveis.
+
+A localização continua municipal e aproximada: ampliar o mapa não representa precisão de endereço, rastreamento ao vivo ou cálculo de rota. A validação visual no navegador de testes cobre o modo de compatibilidade, pois esse ambiente não oferece WebGL2; a renderização vetorial requer validação adicional em navegador com suporte gráfico. Os testes de compilação e do worker cobrem a distribuição local do MapLibre.
+
+A base Positron e as camadas de países, filtros e paleta foram validadas contra o esquema de estilos MapLibre. O layout também usa consultas de tamanho do próprio painel para reorganizar mapa e lista quando a sidebar reduz a largura disponível, mesmo em telas de desktop.

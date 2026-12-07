@@ -27,10 +27,10 @@ console.log(
 );
 // Falha cedo com orientação útil se o checkout local ainda não instalou as dependências.
 try {
-  require.resolve("leaflet/dist/leaflet.css");
+  require.resolve("maplibre-gl/dist/maplibre-gl.css");
 } catch {
   console.error(
-    "Dependências locais incompletas: execute npm ci na pasta do projeto e inicie novamente. O arquivo leaflet/dist/leaflet.css não foi encontrado.",
+    "Dependências locais incompletas: execute npm ci na pasta do projeto e inicie novamente. O arquivo maplibre-gl/dist/maplibre-gl.css não foi encontrado.",
   );
   process.exit(1);
 }
