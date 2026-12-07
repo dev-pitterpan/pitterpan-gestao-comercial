@@ -412,3 +412,7 @@ Checkouts utilizam um índice leve de cursores da Shopify para permitir acesso p
 O acesso direto valida números inteiros dentro do total, tem rótulos acessíveis, funciona por Enter e fica desabilitado durante o carregamento. Seu campo não participa do formulário de filtros, evitando que digitar uma página reinicie a consulta.
 
 Na validação da entrega, a auditoria de dependências exigiu atualizar somente `cross-spawn` (7.1.2) e `ws` (8.23.1) no lockfile, sem alterar as dependências diretas. Os controles compactos também mantêm largura fixa para caber na navegação de categorias.
+
+### Contraste da paginação · 07/12/2026
+
+A página atual usa fundo azul suave e número azul escuro. Os botões numerados não herdam mais a classe genérica `admin-button`, evitando que o tema global sobrescreva o contraste do número e as dimensões do controle. Navegação, filtros e totais permanecem com o mesmo comportamento.
