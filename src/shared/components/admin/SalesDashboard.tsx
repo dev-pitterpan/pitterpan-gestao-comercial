@@ -126,7 +126,7 @@ export default function SalesDashboard({
   const [moreError, setMoreError] = useState("");
   const generation = useRef(0);
   const paged = useRef(false);
-  const [pageCursors, setPageCursors] = useState([""]);
+  const [orderPage, setOrderPage] = useState(1);
   const moreBusy = useRef(false);
   const [days, setDays] = useState(initialDays),
     [data, setData] = useState<Data | null>(null),
@@ -180,7 +180,7 @@ export default function SalesDashboard({
   const resetList = (preserveData = false) => {
     generation.current++;
     paged.current = false;
-    setPageCursors([""]);
+    setOrderPage(1);
     if (!preserveData) setData(null);
     setLoading(true);
     setMoreLoading(false);
@@ -295,16 +295,16 @@ export default function SalesDashboard({
       clearInterval(timer);
     };
   }, [load, revision, productsOnly]);
-  async function changePage(direction: -1 | 1) {
-    if (loading || !data || moreBusy.current) return;
-    const nextCursor = data.nextCursor;
-    if (direction === 1 ? !nextCursor : pageCursors.length === 1) return;
-    const cursors =
-      direction === 1
-        ? [...pageCursors, nextCursor!]
-        : pageCursors.slice(0, -1);
-    const cursor = cursors.at(-1) || "";
-
+  async function changePage(target: number) {
+    if (
+      loading ||
+      !data ||
+      moreBusy.current ||
+      target === orderPage ||
+      target < 1 ||
+      target > data.orderPages
+    )
+      return;
     const epoch = generation.current;
     moreBusy.current = true;
     setMoreLoading(true);
@@ -322,7 +322,7 @@ export default function SalesDashboard({
         fulfillment: filters.fulfillment || "all",
         category: filters.category,
         delivery: filters.delivery || "all",
-        orderCursor: cursor,
+        orderPage: String(target),
       });
       const response = await fetch(`/api/admin/sales/?${params}`, {
         cache: "no-store",
@@ -337,14 +337,18 @@ export default function SalesDashboard({
       const page = body as Pick<
         Data,
         | "orders"
+        | "orderPage"
+        | "orderPages"
+        | "orderTotal"
+        | "orderPreviews"
         | "hasMore"
         | "nextCursor"
         | "shippingAddresses"
         | "refundAttempts"
       >;
       setData((current) => (current ? { ...current, ...page } : current));
-      setPageCursors(cursors);
-      paged.current = cursors.length > 1;
+      setOrderPage(page.orderPage);
+      paged.current = page.orderPage > 1;
       document
         .getElementById("recent-orders")
         ?.scrollIntoView({ block: "nearest" });
@@ -656,7 +660,7 @@ export default function SalesDashboard({
                 />
               </div>
               {loading && <small role="status">Atualizando pedidos…</small>}
-              <DragScroll key={pageCursors.at(-1) || "first"}>
+              <DragScroll key={orderPage}>
                 <table
                   aria-busy={loading || moreLoading}
                   className="admin-table"
@@ -861,16 +865,15 @@ export default function SalesDashboard({
               )}
               <TablePagination
                 label="Páginas de pedidos"
-                page={pageCursors.length}
+                page={orderPage}
+                pages={data.orderPages}
                 range={
                   data.orders.length
-                    ? `${(pageCursors.length - 1) * SALES_PAGE_SIZE + 1}–${(pageCursors.length - 1) * SALES_PAGE_SIZE + data.orders.length} pedidos`
-                    : undefined
+                    ? `${(orderPage - 1) * SALES_PAGE_SIZE + 1}–${(orderPage - 1) * SALES_PAGE_SIZE + data.orders.length} de ${count(data.orderTotal)} pedidos`
+                    : "0 pedidos"
                 }
-                hasNext={data.hasMore}
                 busy={moreLoading || loading}
-                onPrevious={() => void changePage(-1)}
-                onNext={() => void changePage(1)}
+                onPageChange={(page) => void changePage(page)}
               />
             </section>
           )}

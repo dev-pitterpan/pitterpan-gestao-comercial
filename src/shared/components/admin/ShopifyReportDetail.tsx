@@ -342,9 +342,7 @@ export default function ShopifyReportDetail({
                   page={visiblePage + 1}
                   pages={pageCount}
                   range={`${rows.length} resultados`}
-                  hasNext={visiblePage + 1 < pageCount}
-                  onPrevious={() => setPage(visiblePage - 1)}
-                  onNext={() => setPage(visiblePage + 1)}
+                  onPageChange={(page) => setPage(page - 1)}
                 />
               </section>
               {report.dimensions?.length && data.table.rows.length === 50 && (

@@ -1,14 +1,9 @@
 import Link from "next/link";
+import TablePagination from "./TablePagination";
 import ContentCategories from "./ContentCategories";
 import RoutineIdentifier from "./RoutineIdentifier";
 import WorkspaceQueryControls from "./WorkspaceQueryControls";
-import {
-  ArrowUpRight,
-  Database,
-  Info,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { ArrowUpRight, Database, Info } from "lucide-react";
 import type { AdminContext } from "../../server/admin/repository";
 export const number = (value: number | null | undefined) =>
   value === null || value === undefined
@@ -99,31 +94,19 @@ export function Pagination({
     return `${base}?${new URLSearchParams({ ...params, page: String(p) })}`;
   }
   return (
-    <nav className="admin-pagination" aria-label="Paginação">
-      <span>
-        {number(total)} registros · Página {page} de {pages}
-      </span>
-      <div>
-        {page > 1 ? (
-          <Link href={href(page - 1)}>
-            <ChevronLeft size={16} />
-            Anterior
-          </Link>
-        ) : (
-          <span aria-disabled="true">Anterior</span>
-        )}
-        {page < pages ? (
-          <Link href={href(page + 1)}>
-            Próxima
-            <ChevronRight size={16} />
-          </Link>
-        ) : (
-          <span aria-disabled="true">Próxima</span>
-        )}
-      </div>
-    </nav>
+    <TablePagination
+      label="Páginas de registros"
+      page={page}
+      pages={pages}
+      range={`${number(total)} registros`}
+      hrefs={{
+        previous: page > 1 ? href(page - 1) : undefined,
+        next: page < pages ? href(page + 1) : undefined,
+      }}
+    />
   );
 }
+
 export const dateTime = (value: string | null) =>
   value
     ? new Intl.DateTimeFormat("pt-BR", {

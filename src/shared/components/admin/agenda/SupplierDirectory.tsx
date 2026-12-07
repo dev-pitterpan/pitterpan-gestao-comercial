@@ -1,4 +1,5 @@
 "use client";
+import TablePagination from "../TablePagination";
 import { useState, type FormEvent } from "react";
 import { Plus, Search, Building2, ExternalLink, X } from "lucide-react";
 import type { Supplier } from "../../../lib/agenda/types";
@@ -205,6 +206,8 @@ export default function SupplierDirectory({
     ).includes(normalize(query)),
   );
   const current = suppliers.find((s) => s.id === selected);
+  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pages);
   return (
     <>
       <SupplierImport save={save} busy={busy} />
@@ -241,92 +244,73 @@ export default function SupplierDirectory({
               }}
             />
           </label>
-          <div className="agenda-list-footer agenda-pagination-top">
+          <div className="agenda-list-footer">
             <small>{rows.length} fornecedores encontrados</small>
-            <div className="agenda-pagination">
-              <button
-                type="button"
-                className="admin-button"
-                disabled={page === 1}
-                onClick={() => setPage((n) => n - 1)}
-              >
-                Anterior
-              </button>
-              <span>
-                {page} / {Math.max(1, Math.ceil(rows.length / pageSize))}
-              </span>
-              <button
-                type="button"
-                className="admin-button"
-                disabled={page * pageSize >= rows.length}
-                onClick={() => setPage((n) => n + 1)}
-              >
-                Próxima
-              </button>
-            </div>
           </div>
           <div className="agenda-supplier-list">
-            {rows.slice((page - 1) * pageSize, page * pageSize).map((s) => {
-              const whatsapp = whatsappLink(
-                s.phone,
-                `Olá! Aqui é da Pitter Pan Festas. Gostaria de falar com ${s.contact || "o responsável"}.`,
-              );
-              return (
-                <div
-                  className={`agenda-supplier-row ${selected === s.id ? "is-selected" : ""}`}
-                  key={s.id}
-                >
-                  <button
-                    onClick={() => {
-                      setSelected(s.id);
-                      setCreating(false);
-                    }}
+            {rows
+              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
+              .map((s) => {
+                const whatsapp = whatsappLink(
+                  s.phone,
+                  `Olá! Aqui é da Pitter Pan Festas. Gostaria de falar com ${s.contact || "o responsável"}.`,
+                );
+                return (
+                  <div
+                    className={`agenda-supplier-row ${selected === s.id ? "is-selected" : ""}`}
+                    key={s.id}
                   >
-                    <span className="agenda-avatar">
-                      <Building2 size={19} />
-                    </span>
-                    <span>
-                      <strong>{s.trade_name || s.name}</strong>
-                      <small>
-                        Cód. {s.code} · {s.state || "UF não informada"}
-                        {s.contact ? ` · ${s.contact}` : ""}
-                      </small>
-                    </span>
-                  </button>
-                  {whatsapp ? (
-                    <a
-                      href={whatsapp}
-                      className="agenda-icon-button agenda-whatsapp-link"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`WhatsApp de ${s.name}`}
-                    >
-                      <WhatsAppIcon />
-                    </a>
-                  ) : (
                     <button
-                      className="agenda-icon-button"
-                      disabled
-                      aria-label={`Cadastrar contato de ${s.name}`}
-                      title="Cadastre um contato na ficha"
+                      onClick={() => {
+                        setSelected(s.id);
+                        setCreating(false);
+                      }}
                     >
-                      <WhatsAppIcon />
+                      <span className="agenda-avatar">
+                        <Building2 size={19} />
+                      </span>
+                      <span>
+                        <strong>{s.trade_name || s.name}</strong>
+                        <small>
+                          Cód. {s.code} · {s.state || "UF não informada"}
+                          {s.contact ? ` · ${s.contact}` : ""}
+                        </small>
+                      </span>
                     </button>
-                  )}
-                  {s.catalog_url && (
-                    <a
-                      className="agenda-icon-button"
-                      href={s.catalog_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Catálogo de ${s.name}`}
-                    >
-                      <ExternalLink size={17} />
-                    </a>
-                  )}
-                </div>
-              );
-            })}
+                    {whatsapp ? (
+                      <a
+                        href={whatsapp}
+                        className="agenda-icon-button agenda-whatsapp-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`WhatsApp de ${s.name}`}
+                      >
+                        <WhatsAppIcon />
+                      </a>
+                    ) : (
+                      <button
+                        className="agenda-icon-button"
+                        disabled
+                        aria-label={`Cadastrar contato de ${s.name}`}
+                        title="Cadastre um contato na ficha"
+                      >
+                        <WhatsAppIcon />
+                      </button>
+                    )}
+                    {s.catalog_url && (
+                      <a
+                        className="agenda-icon-button"
+                        href={s.catalog_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Catálogo de ${s.name}`}
+                      >
+                        <ExternalLink size={17} />
+                      </a>
+                    )}
+                  </div>
+                );
+              })}
             {!rows.length && (
               <div className="agenda-empty">
                 {suppliers.length
@@ -335,33 +319,13 @@ export default function SupplierDirectory({
               </div>
             )}
           </div>
-          <div className="agenda-list-footer">
-            <small>
-              Página {page} de {Math.max(1, Math.ceil(rows.length / pageSize))}{" "}
-              · {rows.length} fornecedores
-            </small>
-            <div
-              className="agenda-pagination"
-              aria-label="Paginação de fornecedores"
-            >
-              <button
-                type="button"
-                className="admin-button"
-                disabled={page === 1}
-                onClick={() => setPage((n) => n - 1)}
-              >
-                Anterior
-              </button>
-              <button
-                type="button"
-                className="admin-button"
-                disabled={page * pageSize >= rows.length}
-                onClick={() => setPage((n) => n + 1)}
-              >
-                Próxima
-              </button>
-            </div>
-          </div>
+          <TablePagination
+            label="Páginas de fornecedores"
+            page={currentPage}
+            pages={pages}
+            range={`${rows.length} fornecedores`}
+            onPageChange={setPage}
+          />
         </section>
         {creating || current ? (
           <SupplierEditor

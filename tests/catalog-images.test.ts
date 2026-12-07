@@ -63,6 +63,28 @@ test("lista fotos antes da migração e converte a imagem em WebP de 1000 por 10
     assert.equal(metadata.width, 1000);
     assert.equal(metadata.height, 1000);
     assert.equal((await processImages([source], 12, db)).processed, 0);
+    const media = [
+      source,
+      ...Array.from(
+        { length: 84 },
+        (_, i) => `https://cdn.example.test/photo-${i}.jpg`,
+      ),
+    ];
+    await db.query(
+      "UPDATE catalog_items SET images=$1::jsonb WHERE sku='ABC-1'",
+      [JSON.stringify(media.map((url) => ({ url })))],
+    );
+    const lastPage = await listImages("ABC-1", "", 3, 0, db);
+    assert.equal(lastPage.total, 85);
+    assert.equal(lastPage.pages, 3);
+    assert.equal(lastPage.page, 3);
+    assert.equal(lastPage.images.length, 5);
+    assert.equal(lastPage.more, false);
+    assert.equal((await listImages("ABC-1", "", 999, 0, db)).page, 3);
+    const empty = await listImages("sku-inexistente", "", 999, 0, db);
+    assert.equal(empty.total, 0);
+    assert.equal(empty.pages, 1);
+    assert.equal(empty.page, 1);
   } finally {
     await db.close();
   }

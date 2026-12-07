@@ -416,3 +416,13 @@ Pagamento, Atendimento, Entrega e Categoria ficam na barra global superior, ao l
 As opções ficam recolhidas em categorias clicáveis no cabeçalho, sem cartões de filtros no conteúdo. Pedidos e Financeiro usam os critérios aplicáveis ao módulo; Produtos, Ofertas e Estoque têm Categoria, Marca e Estoque. Em Entregas, o grupo Destinos reúne os critérios geográficos e operacionais. Clientes, Análises, Histórico de alterações, Catálogos, Imagens e Checkouts mantêm período, busca ou filtros no cabeçalho, conforme a rotina. O calendário de Pedidos e Financeiro continua junto às abas internas.
 
 Os campos de formulários GET permanecem no formulário original: apenas os botões dos grupos são movidos. Os painéis usam popovers ancorados no botão, com Escape, fechamento ao clicar fora, foco de entrada e limites da tela. Menus de seleção mantêm navegação por teclado e sinalizam critérios ativos. Exportações e pesquisas únicas são preservadas.
+
+### Paginação numerada · 07/12/2026
+
+As listas usam o componente compartilhado TablePagination: números de página, primeira/última página, reticências para intervalos extensos, página atual destacada, total e acesso direto por “Ir para”. As setas são atalhos complementares. A navegação preserva filtros, busca, ordenação e paginações independentes (por exemplo, o ranking e os pedidos do cliente). Ao alterar filtros, as listas reiniciam sua paginação; páginas que deixaram de existir são limitadas ao último resultado válido.
+
+O padrão cobre produtos, ofertas, estoque, pedidos, financeiro, prioridades, clientes e suas compras, histórico, imagens, produtos vendidos, destinos, relatórios, fornecedores, notas, grupos de gráficos e listas de produtos/categorias dos catálogos. Pedidos e Financeiro passam a consultar páginas numéricas diretamente no PostgreSQL, com total sob os mesmos filtros e ordenação estável por data e ID. A API preserva o cursor anterior por compatibilidade e oferece orderPage; não é necessário percorrer páginas intermediárias. Imagens retornam contagem e total de páginas do conjunto filtrado. Não há migração de banco.
+
+Checkouts utilizam um índice leve de cursores da Shopify para permitir acesso por número. O índice armazena somente as fronteiras de páginas e a contagem, usa uma janela de leitura por minuto e cache de até 60 segundos; o frete é consultado somente para os 25 itens da página escolhida. Os detalhes preservam o período e a página da lista.
+
+O acesso direto valida números inteiros dentro do total, tem rótulos acessíveis, funciona por Enter e fica desabilitado durante o carregamento. Seu campo não participa do formulário de filtros, evitando que digitar uma página reinicie a consulta.

@@ -297,7 +297,7 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
           assert.doesNotMatch(html, /class="admin-global-search"/);
           assert.match(
             html,
-            /<nav class="admin-table-pagination" aria-label="Páginas de produtos"/,
+            /<nav class="admin-table-pagination numbered-pagination" aria-label="Páginas de produtos"/,
           );
         }
       }
@@ -393,7 +393,7 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
       assert.equal(productPage.status, 200);
       const productHtml = await productPage.text();
       const pager = productHtml.match(
-        /<nav class="admin-table-pagination"[^>]*>.*?<\/nav>/s,
+        /<nav class="admin-table-pagination numbered-pagination"[^>]*>.*?<\/nav>/s,
       )?.[0];
       assert.ok(pager);
       assert.match(pager, /21–40 de [\d.]+ produtos/);

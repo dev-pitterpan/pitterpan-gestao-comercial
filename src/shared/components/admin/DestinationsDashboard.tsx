@@ -509,9 +509,7 @@ export default function DestinationsDashboard() {
               page={cityPage}
               pages={Math.ceil(cities.length / 8)}
               range={`${number((cityPage - 1) * 8 + 1)}–${number(Math.min(cityPage * 8, cities.length))} de ${number(cities.length)} cidades`}
-              hasNext={cityPage * 8 < cities.length}
-              onPrevious={() => setCityPage((value) => Math.max(1, value - 1))}
-              onNext={() => setCityPage((value) => value + 1)}
+              onPageChange={setCityPage}
             />
           )}
         </section>
