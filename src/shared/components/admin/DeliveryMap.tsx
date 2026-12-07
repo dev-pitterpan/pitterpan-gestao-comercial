@@ -1,295 +1,286 @@
 "use client";
-import { destinationColors } from "../../lib/admin/brand-colors";
 import { useEffect, useRef, useState } from "react";
-import { LocateFixed, MapPin } from "lucide-react";
-import PitterSpinner from "./PitterSpinner";
-import type { readDestinations } from "../../server/sales/destinations";
+import { LocateFixed, Maximize2, Minimize2, Plus, Minus } from "lucide-react";
 import type { Map as LeafletMap } from "leaflet";
 import { worldDeliveries } from "../../lib/admin/world-deliveries";
-import { deliveryRegionLevel } from "../../lib/admin/delivery-regions";
+import { countryGeometry } from "../../lib/admin/delivery-map-geometry";
 import {
-  countryGeometry,
-  containsLocation,
-} from "../../lib/admin/delivery-map-geometry";
-type City = Awaited<ReturnType<typeof readDestinations>>["cities"][number];
-const number = (n: number) => n.toLocaleString("pt-BR");
+  deliveryCityGroups,
+  deliveryCityKey,
+  type DeliveryCity,
+  type DeliveryMetric,
+} from "../../lib/admin/delivery-explorer";
+import PitterSpinner from "./PitterSpinner";
 export default function DeliveryMap({
   cities,
   country,
   onCountryChange,
   busy,
+  selectedCity = "",
+  onCitySelect,
+  metric = "orders",
+  expanded = false,
+  onExpandedChange,
 }: {
-  cities: City[];
+  cities: DeliveryCity[];
   country: string;
   onCountryChange: (code: string) => void;
   busy: boolean;
+  selectedCity?: string;
+  onCitySelect?: (city: DeliveryCity) => void;
+  metric?: DeliveryMetric;
+  expanded?: boolean;
+  onExpandedChange?: (value: boolean) => void;
 }) {
-  const latest = useRef({ cities, country, onCountryChange, busy });
-  latest.current = { cities, country, onCountryChange, busy };
-  const updateRef = useRef<() => void>(() => {});
-  const container = useRef<HTMLDivElement>(null);
-  const mapRef = useRef<LeafletMap | null>(null);
-  const resetRef = useRef<() => void>(() => {});
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-
-  const located = cities.filter((c) => c.location);
-  const missing = cities
-    .filter((c) => !c.location)
-    .reduce((sum, c) => sum + c.orders, 0);
+  const latest = useRef({
+    cities,
+    country,
+    onCountryChange,
+    busy,
+    selectedCity,
+    onCitySelect,
+    metric,
+  });
+  latest.current = {
+    cities,
+    country,
+    onCountryChange,
+    busy,
+    selectedCity,
+    onCitySelect,
+    metric,
+  };
+  const host = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<LeafletMap | null>(null),
+    update = useRef(() => {}),
+    fit = useRef(() => {});
+  const [ready, setReady] = useState(false),
+    [failed, setFailed] = useState(false);
   useEffect(() => {
-    let cancelled = false;
-    let cleanup = () => {};
-    setReady(false);
-    setFailed(false);
-
+    let cancelled = false,
+      cleanup = () => {};
     void import("leaflet")
-      .then((L) => {
-        if (cancelled || !container.current) return;
-        const map = L.map(container.current, {
-          scrollWheelZoom: true,
-          zoomControl: true,
-          minZoom: 0,
-          maxZoom: 16,
+      .then((module) => {
+        const L = module.default || module;
+        if (cancelled || !host.current) return;
+        const map = L.map(host.current, {
+          zoomControl: false,
+          scrollWheelZoom: false,
+          minZoom: 1,
+          maxZoom: 10,
           zoomSnap: 0.25,
+          attributionControl: true,
+          worldCopyJump: false,
           maxBounds: [
             [-85, -180],
             [85, 180],
           ],
-          maxBoundsViscosity: 0.7,
-        }).setView([20, 0], 1);
+          maxBoundsViscosity: 0.9,
+        });
         mapRef.current = map;
-        L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
-        // Local cartography: no customer location or external tile request leaves the browser.
+        map.attributionControl.addAttribution(
+          "Cartografia: Natural Earth · Localização aproximada por cidade",
+        );
         const geometry = worldDeliveries([]).countries.map((item) => ({
           ...item,
           ...countryGeometry(item.path),
         }));
-        const shapes = geometry.map((item) => new Path2D(item.path));
-        const colors = destinationColors;
-        const DottedLayer = L.GridLayer.extend({
-          createTile(coords: { x: number; y: number; z: number }) {
-            const tile = document.createElement("canvas");
-            const ratio = Math.min(window.devicePixelRatio || 1, 2);
-            tile.width = tile.height = 256 * ratio;
-            const ctx = tile.getContext("2d")!;
-            const scale = (256 * 2 ** coords.z) / 1024;
-            ctx.setTransform(
-              ratio * scale,
-              0,
-              0,
-              ratio * scale,
-              -coords.x * 256 * ratio,
-              -coords.y * 256 * ratio,
-            );
-            const summary = worldDeliveries(latest.current.cities);
-            geometry.forEach((item, i) => {
-              const total = summary.countries[i].orders;
-              ctx.fillStyle =
-                item.code && item.code === latest.current.country
-                  ? "#d7eafb"
-                  : colors[deliveryRegionLevel(total, summary.max)];
-              ctx.fill(shapes[i], "evenodd");
-            });
-            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            ctx.globalCompositeOperation = "destination-in";
-            const pattern = document.createElement("canvas");
-            pattern.width = pattern.height = 4 * ratio;
-            const ink = pattern.getContext("2d")!;
-            ink.scale(ratio, ratio);
-            ink.beginPath();
-            ink.arc(2, 2, 0.9, 0, Math.PI * 2);
-            ink.fill();
-            const dots = ctx.createPattern(pattern, "repeat")!;
-            dots.setTransform(new DOMMatrix().scale(1 / ratio));
-            ctx.fillStyle = dots;
-            ctx.fillRect(0, 0, 256, 256);
-            return tile;
-          },
-        });
-        const tiles = new DottedLayer();
-        L.setOptions(tiles, {
-          noWrap: true,
-          attribution: "Base cartográfica: Natural Earth",
-        });
-        tiles.addTo(map);
-        map.on("click", (event) => {
-          const current = latest.current;
-          if (current.busy || current.country) return;
-          const summary = worldDeliveries(current.cities);
-          const selected = geometry.find(
-            (item, i) =>
-              item.code &&
-              summary.countries[i].orders > 0 &&
-              containsLocation(item.rings, event.latlng.lng, event.latlng.lat),
-          );
-          if (selected?.code) current.onCountryChange(selected.code);
-        });
-        const pointsForSelection = () =>
-          latest.current.cities.filter(
-            (
-              c,
-            ): c is City & {
-              location: { latitude: number; longitude: number };
-            } => c.location !== null && c.country === latest.current.country,
-          );
+        const land = L.layerGroup().addTo(map),
+          markers = L.layerGroup().addTo(map);
         const reset = () => {
+          const current = latest.current;
           const selected = geometry.find(
-            (item) => item.code === latest.current.country,
+            (item) => item.code === current.country,
           );
           if (selected)
             map.fitBounds(selected.bounds, {
-              padding: [35, 35],
+              padding: [45, 45],
               maxZoom: 6,
               animate: false,
             });
-          else
+          else if (current.cities.some((city) => city.location)) {
+            const points = current.cities
+              .filter((city) => city.location)
+              .map(
+                (city) =>
+                  [city.location!.latitude, city.location!.longitude] as [
+                    number,
+                    number,
+                  ],
+              );
+            map.fitBounds(L.latLngBounds(points), {
+              padding: [65, 65],
+              maxZoom: 5,
+              animate: false,
+            });
+          } else
             map.fitBounds(
               [
-                [-56, -180],
-                [84, 180],
+                [-55, -170],
+                [75, 170],
               ],
               { padding: [12, 12], animate: false },
             );
         };
-        resetRef.current = () => {
-          const points = pointsForSelection();
-          if (points.length)
-            map.fitBounds(
-              L.latLngBounds(
-                points.map((city) => [
-                  city.location.latitude,
-                  city.location.longitude,
-                ]),
+        fit.current = reset;
+        function drawLand() {
+          land.clearLayers();
+          const current = latest.current,
+            totals = worldDeliveries(current.cities);
+          geometry.forEach((item, index) => {
+            const total = totals.countries[index][current.metric];
+            const selected = item.code === current.country;
+            const polygon = L.polygon(
+              item.rings.map((ring) =>
+                ring.map(([lng, lat]) => [lat, lng] as [number, number]),
               ),
-              { padding: [55, 55], maxZoom: 11 },
-            );
-          else reset();
-        };
-        reset();
-        const markers = L.layerGroup().addTo(map);
-        function draw() {
+              {
+                color: selected ? "#023661" : "#b9cbd9",
+                weight: selected ? 1.5 : 0.7,
+                fillColor: selected
+                  ? "#c7dcec"
+                  : total > 0
+                    ? "#d9e7f2"
+                    : "#f1f5f8",
+                fillOpacity: 1,
+                interactive: !!item.code && total > 0,
+              },
+            ).addTo(land);
+            if (total > 0 && item.code) {
+              const label = document.createElement("span");
+              label.textContent = `${item.name}: ${total.toLocaleString("pt-BR")} ${current.metric === "orders" ? "pedidos" : "unidades"}`;
+              polygon.bindTooltip(label, {
+                sticky: true,
+                className: "delivery-explorer-tooltip",
+              });
+              polygon.on("click", () => {
+                if (!latest.current.busy)
+                  latest.current.onCountryChange(item.code!);
+              });
+            }
+          });
+        }
+        function drawPoints() {
           markers.clearLayers();
-          // Groups use screen distance, so nearby cities separate as the manager zooms in.
-          const points = pointsForSelection();
-          const groups = new Map<string, typeof points>();
-          for (const city of points) {
-            const position = map.project(
-              [city.location.latitude, city.location.longitude],
-              map.getZoom(),
-            );
-            const key = `${Math.floor(position.x / 64)}:${Math.floor(position.y / 64)}`;
-            const group = groups.get(key) || [];
-            group.push(city);
-            groups.set(key, group);
-          }
-          for (const group of groups.values()) {
-            const orders = group.reduce((n, c) => n + c.orders, 0),
-              units = group.reduce((n, c) => n + c.units, 0);
+          const current = latest.current;
+          const groups = deliveryCityGroups(current.cities, (lat, lng) =>
+            map.project([lat, lng], map.getZoom()),
+          );
+          for (const group of groups) {
             const lat =
-              group.reduce((n, c) => n + c.location.latitude, 0) / group.length;
-            const lng =
-              group.reduce((n, c) => n + c.location.longitude, 0) /
-              group.length;
-            const places = [
-              ...new Set(group.map((c) => `${c.city} · ${c.state}`)),
-            ];
-            const title = `${places.length === 1 ? places[0] : `${places.length} cidades`}: ${number(orders)} pedidos, ${number(units)} unidades`;
+                group.reduce((n, c) => n + c.location!.latitude, 0) /
+                group.length,
+              lng =
+                group.reduce((n, c) => n + c.location!.longitude, 0) /
+                group.length;
+            const value = group.reduce((n, c) => n + c[current.metric], 0);
+            const isSelected = group.some(
+              (city) => deliveryCityKey(city) === current.selectedCity,
+            );
+            const label = `${group.length === 1 ? group[0].city || "Cidade não informada" : `${group.length} cidades`}: ${value.toLocaleString("pt-BR")} ${current.metric === "orders" ? "pedidos" : "unidades"}`;
             const marker = L.marker([lat, lng], {
-              alt: title,
               keyboard: true,
-              icon: L.divIcon({
-                className: "delivery-map-pin",
-                html: `<span class="${places.length > 1 ? "is-cluster" : ""}">${number(orders)}</span>`,
-                iconSize: [32, 32],
-                iconAnchor: [16, 16],
-              }),
+              title: label,
+              alt: label,
               riseOnHover: true,
+              icon: L.divIcon({
+                className: `delivery-explorer-marker${isSelected ? " is-selected" : ""}${group.length > 1 ? " is-cluster" : ""}`,
+                html: `<span>${value.toLocaleString("pt-BR")}</span>`,
+                iconSize: [42, 42],
+                iconAnchor: [21, 21],
+              }),
             }).addTo(markers);
-            // DOM textContent avoids interpreting merchant or customer text as HTML.
-            const tooltip = document.createElement("div");
-            const tooltipTitle = document.createElement("strong");
-            tooltipTitle.textContent =
-              places.length === 1
-                ? places[0]
-                : `${places.length} cidades próximas`;
-            const tooltipCount = document.createElement("span");
-            tooltipCount.textContent = `${number(orders)} pedidos · ${number(units)} unidades`;
-            tooltip.append(tooltipTitle, tooltipCount);
-            const list = document.createElement("div");
-            list.className = "delivery-map-city-list";
-            for (const city of group.slice(0, 4)) {
-              const row = document.createElement("div");
-              const name = document.createElement("span");
-              name.textContent = `${city.city} · ${city.state}`;
-              const count = document.createElement("b");
-              count.textContent = `${number(city.orders)} pedidos`;
-              row.append(name, count);
-              list.append(row);
-            }
-            if (places.length > 4) {
-              const more = document.createElement("small");
-              more.textContent = `Mais ${places.length - 4} cidades. Aproxime para detalhar.`;
-              list.append(more);
-            }
-            if (places.length > 1) tooltip.append(list);
-            // Explicit hover events keep Leaflet's click/touch bindings out.
-            const hover = L.tooltip({
-              direction: "auto",
-              offset: [0, -14],
-              className: "delivery-map-hover",
-            }).setContent(tooltip);
-            const showDetails = () =>
-              hover.setLatLng(marker.getLatLng()).addTo(map);
-            const hideDetails = () => hover.remove();
-            marker.on("mouseover", showDetails);
-            marker.on("mouseout", hideDetails);
-            marker.on("remove", hideDetails);
-            const element = marker.getElement();
-            element?.setAttribute("aria-label", title);
-            element?.addEventListener("focus", () => {
-              if (element.matches(":focus-visible")) showDetails();
+            const detail = document.createElement("div");
+            const heading = document.createElement("strong"),
+              count = document.createElement("span");
+            heading.textContent =
+              group.length === 1
+                ? [group[0].city, group[0].state].filter(Boolean).join(" · ")
+                : `${group.length} cidades próximas`;
+            count.textContent = `${group.reduce((n, c) => n + c.orders, 0).toLocaleString("pt-BR")} pedidos · ${group.reduce((n, c) => n + c.units, 0).toLocaleString("pt-BR")} unidades`;
+            detail.append(heading, count);
+            marker.bindTooltip(detail, {
+              direction: "top",
+              offset: [0, -20],
+              className: "delivery-explorer-tooltip",
             });
-            element?.addEventListener("blur", hideDetails);
+            if (group.length === 1 && map.getZoom() >= 6) {
+              const cityLabel = document.createElement("span");
+              cityLabel.textContent = group[0].city || "Cidade não informada";
+              L.tooltip({
+                permanent: true,
+                direction: "right",
+                offset: [19, -3],
+                className: "delivery-explorer-city-label",
+                interactive: false,
+              })
+                .setLatLng([lat, lng])
+                .setContent(cityLabel)
+                .addTo(markers);
+            }
+            marker.getElement()?.setAttribute("aria-label", label);
             marker.on("click", () => {
-              hideDetails();
-              if (places.length > 1) {
-                const groupBounds = L.latLngBounds(
-                  group.map((c) => [c.location.latitude, c.location.longitude]),
+              if (latest.current.busy) return;
+              if (group.length > 1)
+                map.fitBounds(
+                  L.latLngBounds(
+                    group.map((city) => [
+                      city.location!.latitude,
+                      city.location!.longitude,
+                    ]),
+                  ),
+                  {
+                    padding: [65, 65],
+                    maxZoom: Math.min(10, map.getZoom() + 2),
+                  },
                 );
-                map.fitBounds(groupBounds, {
-                  padding: [65, 65],
-                  maxZoom: Math.min(16, map.getZoom() + 3),
-                });
-              } else showDetails();
+              else latest.current.onCitySelect?.(group[0]);
             });
           }
         }
-        map.on("zoomend", draw);
-        draw();
-        let previousCountry = latest.current.country;
-        updateRef.current = () => {
-          tiles.redraw();
+        let previousCountry = latest.current.country,
+          previousSelected = "",
+          previousCities = latest.current.cities;
+        update.current = () => {
+          drawLand();
+          if (!previousCities.length && latest.current.cities.length) reset();
+          previousCities = latest.current.cities;
           if (previousCountry !== latest.current.country) {
-            reset();
             previousCountry = latest.current.country;
+            reset();
           }
-          draw();
+          if (previousSelected !== latest.current.selectedCity) {
+            previousSelected = latest.current.selectedCity;
+            const city = latest.current.cities.find(
+              (city) => deliveryCityKey(city) === previousSelected,
+            );
+            if (city?.location)
+              map.setView(
+                [city.location.latitude, city.location.longitude],
+                Math.max(map.getZoom(), 6),
+                { animate: false },
+              );
+          }
+          drawPoints();
         };
+        map.on("zoomend moveend", drawPoints);
+        reset();
+        update.current();
         const resize = new ResizeObserver(() =>
           map.invalidateSize({ animate: false }),
         );
-        resize.observe(container.current);
+        resize.observe(host.current);
         setReady(true);
         cleanup = () => {
           resize.disconnect();
           map.remove();
           mapRef.current = null;
-          resetRef.current = () => {};
-          updateRef.current = () => {};
+          update.current = () => {};
+          fit.current = () => {};
         };
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        console.error("Falha ao preparar o mapa de entregas", error);
         if (!cancelled) setFailed(true);
       });
     return () => {
@@ -298,64 +289,81 @@ export default function DeliveryMap({
     };
   }, []);
   useEffect(() => {
-    updateRef.current();
-  }, [cities, country]);
+    update.current();
+  }, [cities, country, selectedCity, metric]);
   return (
-    <div className="delivery-map">
-      <div className="delivery-map-toolbar">
-        <span>
-          <MapPin size={14} />
-          {country
-            ? `${number(located.reduce((n, c) => n + c.orders, 0))} pedidos localizados`
-            : "Clique em um país destacado para explorar as cidades"}
-        </span>
+    <div className="delivery-explorer-stage">
+      <div
+        ref={host}
+        className="delivery-explorer-canvas"
+        role="region"
+        aria-label="Mapa de destinos. Arraste para navegar, use os controles para ampliar e clique nos pontos para consultar as cidades."
+      />
+      <div
+        className="delivery-explorer-map-controls"
+        aria-label="Controles do mapa"
+      >
         <button
-          className="admin-button"
-          onClick={() => resetRef.current()}
+          type="button"
           disabled={!ready}
+          aria-label="Ampliar mapa"
+          onClick={() => mapRef.current?.zoomIn()}
         >
-          <LocateFixed size={15} /> Enquadrar destinos
+          <Plus size={18} />
+        </button>
+        <button
+          type="button"
+          disabled={!ready}
+          aria-label="Reduzir mapa"
+          onClick={() => mapRef.current?.zoomOut()}
+        >
+          <Minus size={18} />
+        </button>
+        <span />
+        <button
+          type="button"
+          disabled={!ready}
+          aria-label="Enquadrar todos os destinos"
+          onClick={() => fit.current()}
+        >
+          <LocateFixed size={18} />
+        </button>
+        <button
+          type="button"
+          disabled={!ready}
+          aria-label={expanded ? "Recolher mapa" : "Expandir mapa"}
+          aria-pressed={expanded}
+          onClick={() => onExpandedChange?.(!expanded)}
+        >
+          {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
         </button>
       </div>
-      <div className="delivery-map-stage">
-        <div
-          ref={container}
-          className="delivery-map-canvas"
-          role="region"
-          aria-label="Mapa interativo das entregas por cidade. Passe o mouse ou use Tab nos pontos para consultar quantidades. Clique nos agrupamentos para aproximar."
-        />
-        {!ready && !failed && (
-          <div className="delivery-map-overlay">
-            <PitterSpinner label="Preparando o mapa…" />
-          </div>
-        )}
-        {failed && (
-          <div className="delivery-map-overlay" role="alert">
-            Não foi possível abrir o mapa. Abra a categoria Destinos detalhados
-            para consultar os pedidos.
-          </div>
-        )}
-        {ready && country && !busy && !located.length && (
-          <div className="delivery-map-empty">
-            Nenhum destino localizado nesta seleção.
-          </div>
-        )}
+      {!ready && (
+        <div className="delivery-explorer-overlay">
+          {failed ? (
+            <p role="alert">
+              Não foi possível abrir o mapa. Consulte os destinos na lista ao
+              lado.
+            </p>
+          ) : (
+            <PitterSpinner label="Preparando mapa interativo…" />
+          )}
+        </div>
+      )}
+      {ready && !busy && !cities.some((city) => city.location) && (
+        <div className="delivery-explorer-map-empty" role="status">
+          Nenhum destino localizado nesta seleção.
+        </div>
+      )}
+      {ready && busy && (
+        <div className="delivery-explorer-updating" role="status">
+          Atualizando destinos…
+        </div>
+      )}
+      <div className="delivery-explorer-map-caption">
+        <i /> {metric === "orders" ? "Pedidos" : "Unidades"} por destino{" "}
+        <span>·</span> Clique nos pontos para explorar
       </div>
-      <div className="delivery-map-legend">
-        <span>
-          <i /> Número no ponto = pedidos
-        </span>
-        <span>
-          <i className="is-group" /> Pontos próximos são agrupados
-        </span>
-      </div>
-      <p className="delivery-map-note">
-        Localização aproximada por cidade, sem indicar o endereço do cliente.
-        Passe o mouse nos pontos para ver pedidos e unidades. Clique nos
-        agrupamentos para aproximar.
-        {missing > 0 &&
-          ` ${number(missing)} pedidos sem coordenadas nesta seleção estão na tabela.`}
-      </p>
     </div>
   );
 }

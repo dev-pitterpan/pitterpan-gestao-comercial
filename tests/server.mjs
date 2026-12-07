@@ -188,8 +188,8 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
           assert.match(html, /aria-label="Filtros de destinos"/);
           assert.doesNotMatch(html, /Refinar consulta|delivery-advanced/);
           assert.match(html, /aria-label="Categorias das entregas"/);
-          assert.match(html, /class="delivery-world-card"/);
-          assert.match(html, /class="delivery-map-canvas"/);
+          assert.match(html, /class="delivery-explorer"/);
+          assert.match(html, /class="delivery-explorer-canvas"/);
           assert.doesNotMatch(html, /Mapa de cidades/);
           assert.doesNotMatch(html, /Mapa pontilhado do Brasil/);
         }
@@ -358,14 +358,14 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
         assert.equal(response.status, 200);
         const html = await response.text();
         if (view === "cities") {
-          // Old bookmarks now open the single interactive dark map.
-          assert.match(html, /class="delivery-world-card"/);
+          // Old bookmarks now open the single interactive delivery explorer.
+          assert.match(html, /class="delivery-explorer"/);
           assert.equal(
-            (html.match(/class="delivery-map-canvas"/g) || []).length,
+            (html.match(/class="delivery-explorer-canvas"/g) || []).length,
             1,
           );
         } else {
-          assert.doesNotMatch(html, /class="delivery-world-card"/);
+          assert.doesNotMatch(html, /class="delivery-explorer"/);
           assert.match(html, /class="delivery-detail-card"/);
         }
         assert.doesNotMatch(html, /class="delivery-city-map-card"/);
