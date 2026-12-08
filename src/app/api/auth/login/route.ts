@@ -32,7 +32,8 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   try {
-    if (!(await consumeLoginAttempt(parsed.data.email)))
+    const clientIp = request.headers.get("x-real-ip")?.trim();
+    if (!(await consumeLoginAttempt(parsed.data.email, clientIp || undefined)))
       return Response.json(
         { error: "Muitas tentativas. Aguarde 15 minutos e tente novamente." },
         { status: 429, headers: { "Retry-After": "900" } },

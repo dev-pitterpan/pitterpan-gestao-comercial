@@ -1,6 +1,7 @@
 import { salesFilterSchema } from "../../server/sales/filters";
 import { requireSession } from "../../server/auth/session";
 import SalesDashboard from "./SalesDashboard";
+import SalesExceptions from "./SalesExceptions";
 
 export const salesPages = {
   resumo: {
@@ -90,5 +91,6 @@ export default async function SalesWorkspace({
       view={page.view}
       netFirst={value("metric") === "net"}
     />
+    <SalesExceptions />
   );
 }

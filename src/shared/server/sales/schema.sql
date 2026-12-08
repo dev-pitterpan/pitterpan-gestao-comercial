@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS pitterpan_sales_inbox (
  store text NOT NULL, delivery_id text NOT NULL, topic text NOT NULL, order_id text NOT NULL,
  received_at timestamptz NOT NULL DEFAULT now(), done_at timestamptz,
  attempts integer NOT NULL DEFAULT 0, retry_at timestamptz NOT NULL DEFAULT now(),
+ last_error text, last_error_at timestamptz,
  PRIMARY KEY(store,delivery_id)
 );
 CREATE INDEX IF NOT EXISTS pitterpan_sales_pending ON pitterpan_sales_inbox(store,received_at) WHERE done_at IS NULL;
@@ -30,7 +31,8 @@ CREATE TABLE IF NOT EXISTS pitterpan_sales_confirmations (
 CREATE TABLE IF NOT EXISTS pitterpan_sales_sync (
  store text PRIMARY KEY, since_at timestamptz, until_at timestamptz, cursor text,
  completed_at timestamptz, lease_until timestamptz, lease_id uuid,
- last_webhook_at timestamptz
+ last_webhook_at timestamptz, last_event_applied_at timestamptz,
+ coverage_from timestamptz, coverage_through timestamptz
 );
 
 -- Additive metadata: older orders remain explicitly unclassified until refreshed.
@@ -53,3 +55,8 @@ ALTER TABLE pitterpan_sales_orders ADD COLUMN IF NOT EXISTS shipping_charge_chec
 
 -- Record completed metadata backfills independently from nullable Shopify fields.
 ALTER TABLE pitterpan_sales_sync ADD COLUMN IF NOT EXISTS backfill_version integer NOT NULL DEFAULT 0;
+ALTER TABLE pitterpan_sales_inbox ADD COLUMN IF NOT EXISTS last_error text;
+ALTER TABLE pitterpan_sales_inbox ADD COLUMN IF NOT EXISTS last_error_at timestamptz;
+ALTER TABLE pitterpan_sales_sync ADD COLUMN IF NOT EXISTS last_event_applied_at timestamptz;
+ALTER TABLE pitterpan_sales_sync ADD COLUMN IF NOT EXISTS coverage_from timestamptz;
+ALTER TABLE pitterpan_sales_sync ADD COLUMN IF NOT EXISTS coverage_through timestamptz;

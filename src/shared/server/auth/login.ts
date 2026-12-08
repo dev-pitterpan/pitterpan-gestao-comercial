@@ -4,12 +4,18 @@ import { credentialVersion, verifyPassword, type Role } from "./crypto";
 import { authConfigured, opaqueKey } from "./session";
 const buckets = new Map<string, { count: number; until: number }>();
 /** Banco compartilha limite entre instâncias; memória é fallback sem banco configurado. */
-export async function consumeLoginAttempt(email: string) {
-  const key = opaqueKey(email.toLowerCase().trim());
+export async function consumeLoginAttempt(email: string, ipAddress?: string) {
+  const accountKey = opaqueKey(`account:${email.toLowerCase().trim()}`);
+  const ipKey = ipAddress ? opaqueKey(`ip:${ipAddress}`) : null;
   const window = Math.floor(Date.now() / 900000);
   if (process.env.DATABASE_URL) {
     try {
-      return await consumeLoginBucket(database(), key, window);
+      const db = database();
+      const accountAllowed = await consumeLoginBucket(db, accountKey, window, 8);
+      const ipAllowed = ipKey
+        ? await consumeLoginBucket(db, ipKey, window, 40)
+        : true;
+      return accountAllowed && ipAllowed;
     } catch (error) {
       if ((error as { code?: string }).code !== "42P01") throw error;
     }
@@ -17,13 +23,18 @@ export async function consumeLoginAttempt(email: string) {
   const now = Date.now();
   for (const [key, value] of buckets)
     if (value.until <= now) buckets.delete(key);
-  if (buckets.size >= 5000 && !buckets.has(key)) return false;
-  const value = buckets.get(key);
-  const entry =
-    value && value.until > now ? value : { count: 0, until: now + 900000 };
-  entry.count++;
-  buckets.set(key, entry);
-  return entry.count <= 8;
+  const consume = (key: string, limit: number) => {
+    if (buckets.size >= 5000 && !buckets.has(key)) return false;
+    const value = buckets.get(key);
+    const entry =
+      value && value.until > now ? value : { count: 0, until: now + 900000 };
+    entry.count++;
+    buckets.set(key, entry);
+    return entry.count <= limit;
+  };
+  const accountAllowed = consume(accountKey, 8);
+  const ipAllowed = ipKey ? consume(ipKey, 40) : true;
+  return accountAllowed && ipAllowed;
 }
 export async function authenticate(email: string, password: string) {
   if (!authConfigured()) return null;

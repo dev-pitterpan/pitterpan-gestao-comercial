@@ -13,6 +13,11 @@ export function salesConfig() {
         .string()
         .regex(/^20\d{2}-(01|04|07|10)$/)
         .default("2026-10"),
+      SHOPIFY_SALES_BACKFILL_FROM: z.preprocess(
+        (value) =>
+          typeof value === "string" && value.trim() === "" ? undefined : value,
+        z.iso.date().optional(),
+      ),
     })
     .parse(process.env);
 }
