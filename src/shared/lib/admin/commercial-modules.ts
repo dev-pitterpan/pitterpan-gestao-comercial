@@ -19,7 +19,11 @@ export const commercialModules = [
     id: "finance",
     label: "Financeiro",
     icon: "wallet",
-    paths: ["/gestor/vendas/recebimentos/", "/gestor/vendas/reembolsos/"],
+    paths: [
+      "/gestor/vendas/recebimentos/",
+      "/gestor/vendas/reembolsos/",
+      "/gestor/vendas/movimentacoes/",
+    ],
   },
   {
     id: "customers",
@@ -58,6 +62,10 @@ export function commercialModuleLink(path: string, source: URLSearchParams) {
   return salesPageLink(
     path,
     source,
-    finance ? { status: "", fulfillment: "", metric: "" } : {},
+    path === "/gestor/vendas/movimentacoes/"
+      ? { status: "", fulfillment: "", metric: "", category: "", delivery: "" }
+      : finance
+        ? { status: "", fulfillment: "", metric: "" }
+        : {},
   );
 }

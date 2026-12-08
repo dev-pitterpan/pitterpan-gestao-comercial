@@ -13,6 +13,10 @@ import {
   type SalesOrder,
 } from "./model.ts";
 import { saveOrder } from "./repository.ts";
+import {
+  readOrderTransactions,
+  saveOrderTransactions,
+} from "./transactions.ts";
 
 const pageInfo = z.object({
   hasNextPage: z.boolean(),
@@ -154,10 +158,22 @@ export async function syncSalesPage() {
           orderSchema.parse(raw.order),
           deadline,
         );
+        const transactions = await readOrderTransactions(
+          api,
+          order.id,
+          order.updatedAt,
+        );
         const db = await pool.connect();
         try {
           await db.query("BEGIN");
-          await saveOrder(db, store, order, event.topic === "orders/paid");
+          if (await saveOrder(db, store, order, event.topic === "orders/paid"))
+            await saveOrderTransactions(
+              db,
+              store,
+              order.id,
+              order.updatedAt,
+              transactions,
+            );
           await db.query(
             "UPDATE pitterpan_sales_inbox SET done_at=now(),last_error=NULL,last_error_at=NULL WHERE store=$1 AND delivery_id=$2",
             [store, event.delivery_id],
@@ -182,6 +198,25 @@ export async function syncSalesPage() {
       }
     }
     if (!state.until_at) {
+      if (
+        initialBackfill &&
+        configuredBackfill &&
+        Date.parse(backfillStart) < Date.now() - 60 * 86400000
+      ) {
+        const installation = await api.query<{
+          currentAppInstallation: { accessScopes: { handle: string }[] } | null;
+        }>(
+          "query SalesHistoryScopes { currentAppInstallation { accessScopes { handle } } }",
+        );
+        if (
+          !installation.currentAppInstallation?.accessScopes.some(
+            (scope) => scope.handle === "read_all_orders",
+          )
+        )
+          throw new Error(
+            "A importação histórica exige read_all_orders no aplicativo de vendas. Confira os escopos antes de registrar a cobertura.",
+          );
+      }
       // One historical pass per metadata version, even if optional fields remain unavailable.
       await pool.query(
         `UPDATE pitterpan_sales_sync SET
@@ -220,8 +255,20 @@ export async function syncSalesPage() {
       const order = await completeOrder(partial, deadline),
         db = await pool.connect();
       try {
+        const transactions = await readOrderTransactions(
+          api,
+          order.id,
+          order.updatedAt,
+        );
         await db.query("BEGIN");
-        await saveOrder(db, store, order);
+        if (await saveOrder(db, store, order))
+          await saveOrderTransactions(
+            db,
+            store,
+            order.id,
+            order.updatedAt,
+            transactions,
+          );
         await db.query("COMMIT");
       } catch (error) {
         await db.query("ROLLBACK");
@@ -230,6 +277,41 @@ export async function syncSalesPage() {
         db.release();
       }
       processed++;
+    }
+    // Fill the local ledger for existing orders, bounded and retry-limited.
+    const pendingTransactions = await pool.query<{
+      id: string;
+      updated_at: string;
+    }>(
+      `SELECT id,updated_at::text FROM pitterpan_sales_orders WHERE store=$1 AND NOT test
+      AND transactions_version IS DISTINCT FROM updated_at AND transactions_attempts<3
+      ORDER BY processed_at DESC,id LIMIT 3`,
+      [store],
+    );
+    for (const pending of pendingTransactions.rows) {
+      checkTime(deadline);
+      const transactions = await readOrderTransactions(
+        api,
+        pending.id,
+        pending.updated_at,
+      );
+      const db = await pool.connect();
+      try {
+        await db.query("BEGIN");
+        await saveOrderTransactions(
+          db,
+          store,
+          pending.id,
+          pending.updated_at,
+          transactions,
+        );
+        await db.query("COMMIT");
+      } catch (error) {
+        await db.query("ROLLBACK");
+        throw error;
+      } finally {
+        db.release();
+      }
     }
     if (page.pageInfo.hasNextPage)
       await pool.query(
@@ -249,7 +331,10 @@ export async function syncSalesPage() {
     }
     return {
       busy: false,
-      more: page.pageInfo.hasNextPage || events.rows.length === 3,
+      more:
+        page.pageInfo.hasNextPage ||
+        events.rows.length === 3 ||
+        pendingTransactions.rows.length === 3,
       processed,
     };
   } finally {

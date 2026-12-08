@@ -1,4 +1,16 @@
 import { z } from "zod";
+/** Only positively identified reads may be retried after an ambiguous response. */
+export function retryableShopifyRead(document: string) {
+  return /^(?:\s|#[^\n]*(?:\n|$))*(?:query\b|\{)/.test(document);
+}
+export class ShopifyMutationOutcomeError extends Error {
+  constructor() {
+    super(
+      "A resposta da operação Shopify não foi confirmada. Confira o resultado antes de repetir.",
+    );
+    this.name = "ShopifyMutationOutcomeError";
+  }
+}
 /** Preserves diagnostic codes, never upstream messages, tokens or response bodies. */
 export class ShopifyGraphQLError extends Error {
   readonly accessDenied: boolean;
@@ -80,9 +92,11 @@ export class ShopifyClient {
       }
     >
   > {
+    if (ids.length > 100 || ids.some((id) => !/^[1-9]\d{0,19}$/.test(id)))
+      throw new Error("Identificadores de checkout inválidos.");
     const sorted = ids.map(BigInt).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
     if (!sorted.length) return new Map();
-    const signal = AbortSignal.timeout(5000);
+    const signal = AbortSignal.timeout(15000);
     const url = new URL(
       `https://${this.domain}/admin/api/${this.config.SHOPIFY_API_VERSION}/checkouts.json`,
     );
@@ -92,51 +106,73 @@ export class ShopifyClient {
       status: "any",
       fields: "id,currency,shipping_lines",
     }).toString();
-    const response = await fetch(url, {
-      headers: { "X-Shopify-Access-Token": await this.accessToken(signal) },
-      cache: "no-store",
-      redirect: "error",
-      signal,
-    });
-    if (!response.ok) return new Map();
     const line = z.object({
       title: z.string().nullish(),
       code: z.string().nullish(),
       price: z.string().regex(/^\d+(?:\.\d+)?$/),
     });
-    const result = z
-      .object({
-        checkouts: z.array(
-          z.object({
-            id: z.union([z.string(), z.number().int().safe()]),
-            currency: z.string().regex(/^[A-Z]{3}$/),
-            shipping_lines: z.union([line, z.array(line)]).nullish(),
-          }),
-        ),
-      })
-      .safeParse(await response.json());
-    if (!result.success) return new Map();
-    const wanted = new Set(ids);
-    return new Map(
-      result.data.checkouts
-        .filter((row) => wanted.has(String(row.id)))
-        .map((row) => {
-          const lines = row.shipping_lines ?? [];
-          return [
-            String(row.id),
-            {
-              currency: row.currency,
-              lines: Array.isArray(lines) ? lines : [lines],
-            },
-          ] as const;
+    const schema = z.object({
+      checkouts: z.array(
+        z.object({
+          id: z.union([z.string(), z.number().int().safe()]),
+          currency: z.string().regex(/^[A-Z]{3}$/),
+          shipping_lines: z.union([line, z.array(line)]).nullish(),
         }),
-    );
+      ),
+    });
+    const wanted = new Set(ids);
+    const found = new Map<
+      string,
+      { currency: string; lines: z.infer<typeof line>[] }
+    >();
+    const seen = new Set<string>();
+    let next: URL | null = url;
+    const token = await this.accessToken(signal);
+    // Shared deadline and page budget. Unresolved IDs remain unavailable, never zero.
+    for (let page = 0; next && page < 40; page++) {
+      if (seen.has(next.href)) break;
+      seen.add(next.href);
+      const response = await fetch(next, {
+        headers: { "X-Shopify-Access-Token": token },
+        cache: "no-store",
+        redirect: "error",
+        signal,
+      });
+      if (!response.ok) break;
+      const result = schema.safeParse(await response.json());
+      if (!result.success) break;
+      for (const row of result.data.checkouts) {
+        if (!wanted.has(String(row.id))) continue;
+        const lines = row.shipping_lines ?? [];
+        found.set(String(row.id), {
+          currency: row.currency,
+          lines: Array.isArray(lines) ? lines : [lines],
+        });
+      }
+      if (found.size === wanted.size) break;
+      const match = /<([^>]+)>;\s*rel="next"/.exec(
+        response.headers.get("link") || "",
+      );
+      next = null;
+      if (match) {
+        const candidate = new URL(match[1], url);
+        if (
+          candidate.origin === url.origin &&
+          candidate.pathname === url.pathname &&
+          !candidate.username &&
+          !candidate.password
+        )
+          next = candidate;
+      }
+    }
+    return found;
   }
   async query<T>(
     query: string,
     variables: Record<string, unknown> = {},
     options: { timeoutMs?: number } = {},
   ): Promise<T> {
+    const canRetry = retryableShopifyRead(query);
     const deadline = Date.now() + Math.max(1, options.timeoutMs ?? 20_000);
     const remaining = () => {
       const left = deadline - Date.now();
@@ -167,10 +203,13 @@ export class ShopifyClient {
               ),
             },
             body: JSON.stringify({ query, variables }),
+            cache: "no-store",
+            redirect: "error",
             signal: AbortSignal.timeout(remaining()),
           },
         );
       } catch {
+        if (!canRetry) throw new ShopifyMutationOutcomeError();
         if (attempt === 2)
           throw new Error(
             "Não foi possível conectar à Shopify. Tente novamente em instantes.",
@@ -179,6 +218,7 @@ export class ShopifyClient {
         continue;
       }
       if (response.status === 429 || response.status >= 500) {
+        if (!canRetry) throw new ShopifyMutationOutcomeError();
         await pause(
           Math.min(
             30000,
@@ -213,6 +253,7 @@ export class ShopifyClient {
             (error) => error.extensions?.code === "THROTTLED",
           )
         ) {
+          if (!canRetry) throw new ShopifyMutationOutcomeError();
           const cost = payload.extensions?.cost;
           const status = cost?.throttleStatus;
           await pause(
@@ -265,9 +306,9 @@ export class ShopifyClient {
 }
 export const BULK_PRODUCTS_QUERY = `{
   products(query:"status:active") { edges { node {
-    id title description productType vendor tags status onlineStoreUrl updatedAt
+    id title description descriptionHtml productType vendor tags status onlineStoreUrl updatedAt
     featuredMedia { ... on MediaImage { image { url altText } } }
-    variants { edges { node { id sku title price compareAtPrice barcode inventoryQuantity image { url altText } selectedOptions { name value } } } }
+    variants { edges { node { id sku title price compareAtPrice inventoryQuantity media { edges { node { ... on MediaImage { id image { url altText } } } } } selectedOptions { name value } } } }
     collections { edges { node { id handle title } } }
     media { edges { node { ... on MediaImage { id image { url altText } } } } }
   } } }

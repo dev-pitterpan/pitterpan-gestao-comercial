@@ -18,7 +18,8 @@ export const salesPages = {
   recebimentos: {
     view: "receipts",
     title: "Financeiro",
-    description: "Veja o recebido e o líquido dos pedidos selecionados.",
+    description:
+      "Valores acumulados dos pedidos, selecionados pela data do pedido.",
   },
   reembolsos: {
     view: "refunds",

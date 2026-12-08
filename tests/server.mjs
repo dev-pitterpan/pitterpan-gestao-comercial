@@ -132,10 +132,12 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
         "/gestor/vendas/",
         "/gestor/vendas/recebimentos/",
         "/gestor/vendas/reembolsos/",
+        "/gestor/vendas/movimentacoes/",
         "/gestor/vendas/atendimento/",
         "/gestor/vendas/resumo/",
         "/gestor/analises/",
         "/gestor/produtos/",
+        "/gestor/produtos/qualidade/",
         "/gestor/clientes/",
         "/gestor/mapa/",
         "/gestor/natal/",
@@ -159,8 +161,10 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
             "/gestor/": "1001",
             "/gestor/vendas/": "2002",
             "/gestor/vendas/recebimentos/": "2004",
+            "/gestor/vendas/movimentacoes/": "2009",
             "/gestor/analises/": "6001",
             "/gestor/produtos/": "3001",
+            "/gestor/produtos/qualidade/": "3007",
             "/gestor/clientes/": "2006",
             "/gestor/mapa/": "2007",
           }[path];
@@ -192,6 +196,10 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
           assert.doesNotMatch(html, /aria-label="Opções do módulo"/);
         }
         if (path === "/gestor/mapa/") {
+          assert.equal(
+            response.headers.get("referrer-policy"),
+            "strict-origin-when-cross-origin",
+          );
           assert.match(html, /<h1>Mapa de entregas<\/h1>/);
           assert.doesNotMatch(html, /aria-label="Opções do módulo"/);
           assert.match(html, /Estado de destino/);

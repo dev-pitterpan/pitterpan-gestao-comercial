@@ -60,3 +60,16 @@ ALTER TABLE pitterpan_sales_inbox ADD COLUMN IF NOT EXISTS last_error_at timesta
 ALTER TABLE pitterpan_sales_sync ADD COLUMN IF NOT EXISTS last_event_applied_at timestamptz;
 ALTER TABLE pitterpan_sales_sync ADD COLUMN IF NOT EXISTS coverage_from timestamptz;
 ALTER TABLE pitterpan_sales_sync ADD COLUMN IF NOT EXISTS coverage_through timestamptz;
+
+ALTER TABLE pitterpan_sales_orders ADD COLUMN IF NOT EXISTS transactions_status text NOT NULL DEFAULT 'pending';
+ALTER TABLE pitterpan_sales_orders ADD COLUMN IF NOT EXISTS transactions_checked_at timestamptz;
+ALTER TABLE pitterpan_sales_orders ADD COLUMN IF NOT EXISTS transactions_version timestamptz;
+ALTER TABLE pitterpan_sales_orders ADD COLUMN IF NOT EXISTS transactions_attempts integer NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS pitterpan_sales_transactions (
+ store text NOT NULL, order_id text NOT NULL, id text NOT NULL,
+ kind text NOT NULL,status text NOT NULL,processed_at timestamptz,test boolean NOT NULL,
+ gateway text,amount numeric(18,2) NOT NULL CHECK(amount>=0),currency text NOT NULL,
+ PRIMARY KEY(store,id),FOREIGN KEY(store,order_id) REFERENCES pitterpan_sales_orders(store,id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS pitterpan_sales_transaction_date ON pitterpan_sales_transactions(store,processed_at DESC,id);
+CREATE INDEX IF NOT EXISTS pitterpan_sales_transaction_order ON pitterpan_sales_transactions(store,order_id);

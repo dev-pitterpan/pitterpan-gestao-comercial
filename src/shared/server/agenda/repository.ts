@@ -9,6 +9,7 @@ import type { SqlClient } from "../database/catalog-repository.ts";
 import type { Supplier, Appointment, Note } from "../../lib/agenda/types.ts";
 import { mutationSchema } from "../../lib/agenda/validation.ts";
 import { agendaSchema } from "./schema.ts";
+import { containsPattern } from "../../lib/admin/filters.ts";
 export class AgendaError extends Error {
   status: number;
   constructor(message: string, status = 409) {
@@ -21,22 +22,108 @@ export async function ensureAgenda(db: SqlClient) {
     await db.query(statement);
   }
 }
-export async function readWorkspace(db: SqlClient, start: string, end: string) {
+export type DirectoryQuery = {
+  supplierPage?: number;
+  supplierSearch?: string;
+  notePage?: number;
+  noteSearch?: string;
+};
+const supplierFields =
+  "id,code,name,trade_name,state,contact,phone,email,catalog_url,revision,updated_at::text";
+const folded = (expression: string) =>
+  `translate(lower(${expression}),'áàâãäåéèêëíìîïóòôõöúùûüçñ','aaaaaaeeeeiiiiooooouuuucn')`;
+const searchTerm = (value = "") =>
+  value.trim()
+    ? containsPattern(
+        value
+          .trim()
+          .slice(0, 200)
+          .normalize("NFD")
+          .replace(/\p{Diacritic}/gu, ""),
+      )
+    : "";
+const supplierSearchSql = `($1='' OR ${folded("concat_ws(' ',name,trade_name,code,state,contact)")} ILIKE $1)`;
+export async function searchSuppliers(
+  db: SqlClient,
+  search = "",
+  id: string | null = null,
+) {
+  return (
+    await db.query<Supplier>(
+      `SELECT ${supplierFields} FROM pitterpan_suppliers
+    WHERE ${supplierSearchSql} OR id=$2::uuid ORDER BY (id=$2::uuid) DESC NULLS LAST,name,code,id LIMIT 20`,
+      [searchTerm(search), id],
+    )
+  ).rows;
+}
+export async function readWorkspace(
+  db: SqlClient,
+  start: string,
+  end: string,
+  options: DirectoryQuery = {},
+) {
+  const supplierTerm = searchTerm(options.supplierSearch);
+  const noteTerm = searchTerm(options.noteSearch);
+  const notesWhere = `($1='' OR ${folded("concat_ws(' ',n.title,n.body,s.name,s.trade_name)")} ILIKE $1)`;
+  const [supplierCount, noteCount] = await Promise.all([
+    db.query<{ total: string }>(
+      `SELECT count(*)::text AS total FROM pitterpan_suppliers WHERE ${supplierSearchSql}`,
+      [supplierTerm],
+    ),
+    db.query<{ total: string }>(
+      `SELECT count(*)::text AS total FROM pitterpan_supplier_notes n LEFT JOIN pitterpan_suppliers s ON s.id=n.supplier_id WHERE ${notesWhere}`,
+      [noteTerm],
+    ),
+  ]);
+  function paging(count: string, requested: number | undefined, size: number) {
+    const total = Number(count),
+      pages = Math.max(1, Math.ceil(total / size));
+    return {
+      total,
+      pages,
+      page: Math.max(1, Math.min(pages, Math.floor(requested || 1))),
+      size,
+    };
+  }
+  const supplierPaging = paging(
+    supplierCount.rows[0].total,
+    options.supplierPage,
+    10,
+  );
+  const notePaging = paging(noteCount.rows[0].total, options.notePage, 20);
   const [suppliers, appointments, notes, dates] = await Promise.all([
     db.query<Supplier>(
-      "SELECT id,code,name,trade_name,state,contact,phone,email,catalog_url,revision,updated_at::text FROM pitterpan_suppliers ORDER BY name,code LIMIT 5000",
+      `SELECT ${supplierFields} FROM pitterpan_suppliers WHERE ${supplierSearchSql} ORDER BY name,code,id LIMIT 10 OFFSET $2`,
+      [supplierTerm, (supplierPaging.page - 1) * 10],
     ),
     db.query<Appointment>(
-      "SELECT id,supplier_id,title,starts_at::text,ends_at::text,status,location,video_url,description,owner,revision FROM pitterpan_appointments WHERE starts_at < $2::timestamptz AND ends_at > $1::timestamptz ORDER BY starts_at,id LIMIT 2000",
+      "SELECT id,supplier_id,title,starts_at::text,ends_at::text,status,location,video_url,description,owner,revision FROM pitterpan_appointments WHERE starts_at < $2::timestamptz AND ends_at > $1::timestamptz ORDER BY starts_at,id",
       [start, end],
     ),
     db.query<Note>(
-      "SELECT id,supplier_id,title,body,owner,revision,updated_at::text FROM pitterpan_supplier_notes ORDER BY updated_at DESC,id LIMIT 1000",
+      `SELECT n.id,n.supplier_id,n.title,n.body,n.owner,n.revision,n.updated_at::text
+      FROM pitterpan_supplier_notes n LEFT JOIN pitterpan_suppliers s ON s.id=n.supplier_id WHERE ${notesWhere}
+      ORDER BY n.updated_at DESC,n.id LIMIT 20 OFFSET $2`,
+      [noteTerm, (notePaging.page - 1) * 20],
     ),
     db.query<OccasionOverride>(
-      "SELECT id,title,event_date::text,kind,notes,hidden,revision FROM pitterpan_calendar_dates LIMIT 5000",
+      "SELECT id,title,event_date::text,kind,notes,hidden,revision FROM pitterpan_calendar_dates WHERE event_date>=$1::date AND event_date<$2::date ORDER BY event_date,id",
+      [start.slice(0, 10), end.slice(0, 10)],
     ),
   ]);
+  const linkedIds = [
+    ...new Set(
+      [...appointments.rows, ...notes.rows].flatMap((row) =>
+        row.supplier_id ? [row.supplier_id] : [],
+      ),
+    ),
+  ];
+  const related = linkedIds.length
+    ? await db.query<Supplier>(
+        `SELECT ${supplierFields} FROM pitterpan_suppliers WHERE id=ANY($1::uuid[])`,
+        [linkedIds],
+      )
+    : { rows: [] };
   return {
     dates: calendarOccasions(
       start.slice(0, 10),
@@ -47,6 +134,7 @@ export async function readWorkspace(db: SqlClient, start: string, end: string) {
       ...row,
       updated_at: new Date(row.updated_at).toISOString(),
     })),
+    relatedSuppliers: related.rows,
     appointments: appointments.rows.map((row) => ({
       ...row,
       starts_at: new Date(row.starts_at).toISOString(),
@@ -56,6 +144,7 @@ export async function readWorkspace(db: SqlClient, start: string, end: string) {
       ...row,
       updated_at: new Date(row.updated_at).toISOString(),
     })),
+    paging: { suppliers: supplierPaging, notes: notePaging },
   };
 }
 export async function saveWorkspace(

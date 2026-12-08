@@ -1,6 +1,6 @@
 import TablePagination from "@shared/components/admin/TablePagination";
 import { unstable_cache } from "next/cache";
-import { checkoutPageIndex } from "@shared/server/sales/checkout-pagination";
+import { checkoutPageBoundary } from "@shared/server/sales/checkout-pagination";
 import { PageHeading } from "@shared/components/admin/Primitives";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -78,45 +78,38 @@ export default async function CheckoutsPage({
   async function load() {
     const start = shiftDate(todayDate(), 1 - Number(days));
     const snapshot = new Date(
-      Math.floor(Date.now() / 60000) * 60000,
+      Math.floor(Date.now() / 300000) * 300000,
     ).toISOString();
     const filter = `created_at:>='${start}T00:00:00-03:00' created_at:<='${snapshot}'`;
-    const index = await unstable_cache(
-      () => checkoutPageIndex(salesClient(), filter),
-      [
-        "sales-checkout-pages-v1",
-        salesConfig().SHOPIFY_SALES_STORE_DOMAIN,
-        process.env.SHOPIFY_API_VERSION || "2026-07",
-        filter,
-      ],
-      { revalidate: 60 },
-    )();
     const requested = Number(params.page || 1);
-    const legacy =
-      !params.page && params.after
-        ? index.cursors.indexOf(params.after) + 1
-        : 0;
-    const page = Math.max(
-      1,
-      Math.min(
-        index.pages,
-        legacy || (Number.isSafeInteger(requested) ? requested : 1),
-      ),
-    );
+    const index = await unstable_cache(
+      () => checkoutPageBoundary(salesClient(), filter, requested),
+      [
+        "sales-checkout-boundaries-v2",
+        salesConfig().SHOPIFY_SALES_STORE_DOMAIN,
+        salesConfig().SHOPIFY_SALES_API_VERSION,
+        filter,
+        String(Number.isSafeInteger(requested) ? requested : 1),
+      ],
+      { revalidate: 300 },
+    )();
+    const page = index.page;
     const { abandonedCheckouts } = await salesClient().query<{
       abandonedCheckouts: {
         nodes: Checkout[];
         pageInfo: { hasNextPage: boolean; endCursor: string | null };
       };
     }>(
-      `query Checkouts($after: String, $filter: String!) {
-      abandonedCheckouts(first: 25, after: $after, query: $filter, sortKey: CREATED_AT, reverse: true) {
+      `query Checkouts($first:Int!, $after: String, $filter: String!, $reverse:Boolean!) {
+      abandonedCheckouts(first: $first, after: $after, query: $filter, sortKey: CREATED_AT, reverse: $reverse) {
         nodes { ${baseFields} shippingAddress { city provinceCode } } pageInfo { hasNextPage endCursor }
       }
     }`,
       {
-        after: index.cursors[page - 1],
+        first: index.first,
+        after: index.after,
         filter,
+        reverse: index.reverse,
       },
     );
     const ids = abandonedCheckouts.nodes.flatMap(
@@ -126,7 +119,9 @@ export default async function CheckoutsPage({
       .abandonedCheckoutShippingBatch(ids)
       .catch(() => null);
     return {
-      rows: abandonedCheckouts.nodes,
+      rows: index.reverse
+        ? abandonedCheckouts.nodes
+        : abandonedCheckouts.nodes.toReversed(),
       shipping,
       page,
       pages: index.pages,

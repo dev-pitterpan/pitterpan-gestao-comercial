@@ -1,27 +1,11 @@
 import sharp from "sharp";
 import { database } from "../database/client.ts";
 import type { SqlClient } from "../database/catalog-repository.ts";
-import { catalogImagesSchema } from "./schema.ts";
+import { requireTables } from "../database/migrations.ts";
 import { shopifyImageUrl } from "../shopify/media.ts";
 
-async function hasImageTable(db: SqlClient) {
-  const { rows } = await db.query<{ ready: boolean }>(
-    "SELECT to_regclass('pitterpan_catalog_images') IS NOT NULL AS ready",
-  );
-  return rows[0]?.ready === true;
-}
-
 export async function ensureCatalogImages(db: SqlClient) {
-  if (await hasImageTable(db)) return;
-  try {
-    await db.query(catalogImagesSchema);
-  } catch (error) {
-    // Concurrent requests can both reach CREATE before the relation is visible.
-    const { code } = error as { code?: string };
-    if ((code === "23505" || code === "42P07") && (await hasImageTable(db)))
-      return;
-    throw error;
-  }
+  await requireTables(db, ["pitterpan_catalog_images"]);
 }
 
 const sources = `SELECT DISTINCT ON (media.url) media.url AS source, i.name, coalesce(i.sku,i.id) AS sku

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { database } from "../database/client.ts";
 import type { SqlClient } from "../database/catalog-repository.ts";
+import { requireTables } from "../database/migrations.ts";
 export const jobSchema = `CREATE TABLE IF NOT EXISTS pitterpan_sync_jobs (
  id uuid PRIMARY KEY, status text NOT NULL DEFAULT 'queued', phase text NOT NULL DEFAULT 'queued',
  actor text NOT NULL, workflow_id text, base_import uuid, variants integer NOT NULL DEFAULT 0,
@@ -9,8 +10,7 @@ export const jobSchema = `CREATE TABLE IF NOT EXISTS pitterpan_sync_jobs (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS pitterpan_sync_one_active ON pitterpan_sync_jobs ((true)) WHERE status IN ('queued','running');`;
 export async function ensureJobs(db: SqlClient = database()) {
-  for (const statement of jobSchema.split(";").filter((s) => s.trim()))
-    await db.query(statement);
+  await requireTables(db, ["pitterpan_sync_jobs"]);
 }
 export async function reserveJob(
   db: SqlClient,

@@ -39,4 +39,17 @@ export type Workspace = {
   suppliers: Supplier[];
   appointments: Appointment[];
   notes: Note[];
+  relatedSuppliers?: Supplier[];
+  paging?: { suppliers: DirectoryPaging; notes: DirectoryPaging };
+};
+export type DirectoryPaging = {
+  page: number;
+  pages: number;
+  total: number;
+  size: number;
+};
+export type DirectoryControl = DirectoryPaging & {
+  query: string;
+  onQuery: (query: string) => void;
+  onPage: (page: number) => void;
 };

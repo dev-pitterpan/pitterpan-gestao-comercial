@@ -10,6 +10,7 @@ import {
 } from "../src/shared/server/database/catalog-repository.ts";
 import {
   ensureJobs,
+  jobSchema,
   reserveJob,
   syncStatus,
   progress,
@@ -45,6 +46,7 @@ test("sincronização mantém exclusividade, retoma lotes e publica somente a ve
     process.env.DATABASE_URL = "fixture";
     process.env.SHOPIFY_STORE_DOMAIN = "test.myshopify.com";
     process.env.SHOPIFY_ADMIN_ACCESS_TOKEN = "fixture";
+    await db.exec(jobSchema);
     await ensureJobs(adapter);
     assert.equal(await reserveJob(adapter, "admin@example.test", id), id);
     assert.equal(await reserveJob(adapter, "another@example.test", id2), null);

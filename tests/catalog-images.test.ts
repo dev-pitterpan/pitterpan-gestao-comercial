@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PGlite } from "@electric-sql/pglite";
 import sharp from "sharp";
+import { catalogImagesSchema } from "../src/shared/server/catalog-images/schema.ts";
 import {
   listImages,
   processImages,
 } from "../src/shared/server/catalog-images/repository.ts";
 
-test("lista fotos antes da migração e converte a imagem em WebP de 1000 por 1000", async (t) => {
+test("lista fotos com schema migrado e converte a imagem em WebP de 1000 por 1000", async (t) => {
   const db = new PGlite();
   const source = "https://cdn.shopify.com/s/files/1/example.jpg";
   const version = "00000000-0000-4000-8000-000000000001";
@@ -19,6 +20,7 @@ test("lista fotos antes da migração e converte a imagem em WebP de 1000 por 10
         "utf8",
       ),
     );
+    await db.exec(catalogImagesSchema);
     await db.query(
       "INSERT INTO catalog_imports (id,status,store_domain) VALUES ($1,'active','fixture.myshopify.com')",
       [version],

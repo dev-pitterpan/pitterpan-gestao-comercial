@@ -19,6 +19,7 @@ if (process.env.VERCEL === "1" && process.env.VERCEL_ENV === "production") {
     throw new Error(
       "DATABASE_URL é necessária para migrar o módulo de vendas antes do deploy.",
     );
+  await run(["run", "db:migrate"]);
   await run(["run", "sales:migrate"]);
 }
 

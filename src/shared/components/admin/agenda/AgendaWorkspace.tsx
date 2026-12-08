@@ -25,16 +25,27 @@ export default function AgendaWorkspace() {
     [error, setError] = useState(""),
     [message, setMessage] = useState("");
   const [loadedMonth, setLoadedMonth] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const generation = useRef(0),
     saving = useRef(false);
+  const [directory, setDirectory] = useState({
+    supplierPage: 1,
+    notePage: 1,
+    supplierSearch: "",
+    noteSearch: "",
+  });
+  const currentContext = useRef({ month, directory });
+  currentContext.current = { month, directory };
   const load = useCallback(
     async (silent = false) => {
+      const { month, directory } = currentContext.current;
       const seq = ++generation.current;
+      setRefreshing(true);
       const days = monthDays(month);
       if (!silent) setLoading(true);
       try {
         const response = await fetch(
-          `/api/admin/agenda/?${new URLSearchParams({ start: days[0], end: days[41] })}`,
+          `/api/admin/agenda/?${new URLSearchParams({ start: days[0], end: days[41], supplierPage: String(directory.supplierPage), notePage: String(directory.notePage), supplierSearch: directory.supplierSearch, noteSearch: directory.noteSearch })}`,
           { cache: "no-store" },
         );
         const result = await response.json();
@@ -51,17 +62,30 @@ export default function AgendaWorkspace() {
             error instanceof Error ? error.message : "Falha de conexão.",
           );
       } finally {
-        if (!silent && seq === generation.current) setLoading(false);
+        if (seq === generation.current) setRefreshing(false);
+        if (seq === generation.current) setLoading(false);
       }
     },
-    [month],
+    [month, directory],
   );
   useEffect(() => {
-    void load();
+    const timer = window.setTimeout(
+      () => void load(loadedMonth === month),
+      200,
+    );
     return () => {
+      window.clearTimeout(timer);
       generation.current++;
     };
   }, [load]);
+  const linkedSuppliers = [
+    ...new Map(
+      [...data.suppliers, ...(data.relatedSuppliers || [])].map((row) => [
+        row.id,
+        row,
+      ]),
+    ).values(),
+  ];
   const save: Save = async (entity, value, id, revision) => {
     if (saving.current) return false;
     saving.current = true;
@@ -101,7 +125,7 @@ export default function AgendaWorkspace() {
     { id: "notes", label: "Notas e tarefas", icon: NotebookPen },
   ];
   return (
-    <div className="agenda-workspace">
+    <div className="agenda-workspace" aria-busy={refreshing}>
       <PageHeading
         title="Agenda e fornecedores"
         description="Planeje reuniões, consulte contatos e acompanhe tarefas."
@@ -144,6 +168,11 @@ export default function AgendaWorkspace() {
           {message}
         </div>
       )}
+      {refreshing && !loading && (
+        <p className="agenda-hint" role="status">
+          Atualizando resultados…
+        </p>
+      )}
       {loading && tab !== "agenda" && (
         <div className="agenda-loading">
           <PitterSpinner label="Carregando sua agenda…" />
@@ -166,18 +195,54 @@ export default function AgendaWorkspace() {
           onMonth={setMonth}
           appointments={loadedMonth === month ? data.appointments : []}
           dates={loadedMonth === month ? data.dates || [] : []}
-          suppliers={data.suppliers}
+          suppliers={linkedSuppliers}
           save={save}
           busy={busy}
         />
       )}{" "}
       {tab === "suppliers" && !loading && (
-        <SupplierDirectory suppliers={data.suppliers} save={save} busy={busy} />
+        <SupplierDirectory
+          suppliers={data.suppliers}
+          save={save}
+          busy={busy}
+          control={
+            data.paging
+              ? {
+                  ...data.paging.suppliers,
+                  query: directory.supplierSearch,
+                  onQuery: (query) =>
+                    setDirectory((v) => ({
+                      ...v,
+                      supplierSearch: query,
+                      supplierPage: 1,
+                    })),
+                  onPage: (page) =>
+                    setDirectory((v) => ({ ...v, supplierPage: page })),
+                }
+              : undefined
+          }
+        />
       )}{" "}
       {tab === "notes" && !loading && (
         <NotesWorkspace
           notes={data.notes}
-          suppliers={data.suppliers}
+          suppliers={linkedSuppliers}
+          control={
+            data.paging
+              ? {
+                  ...data.paging.notes,
+                  query: directory.noteSearch,
+                  onQuery: (query) =>
+                    setDirectory((v) => ({
+                      ...v,
+                      noteSearch: query,
+                      notePage: 1,
+                    })),
+                  onPage: (page) =>
+                    setDirectory((v) => ({ ...v, notePage: page })),
+                }
+              : undefined
+          }
           save={save}
           busy={busy}
         />

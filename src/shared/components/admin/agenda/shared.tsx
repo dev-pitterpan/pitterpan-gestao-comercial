@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Supplier } from "../../../lib/agenda/types";
 export type Save = (
   entity: "supplier" | "appointment" | "note" | "import" | "date",
@@ -18,12 +18,56 @@ export function SupplierPicker({
 }) {
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
-  const selected = suppliers.find((s) => s.id === value);
-  const matches = suppliers
+  const [remote, setRemote] = useState<Supplier[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    if (!open && !value) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const params = new URLSearchParams({ q: search });
+        if (value) params.set("id", value);
+        const response = await fetch(`/api/admin/agenda/suppliers/?${params}`, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok)
+          throw Error(
+            "Não foi possível buscar os fornecedores. Tente novamente.",
+          );
+        const data = await response.json();
+        if (!controller.signal.aborted) setRemote(data.suppliers);
+      } catch (error) {
+        if (!controller.signal.aborted)
+          setError(
+            error instanceof Error ? error.message : "Falha de consulta.",
+          );
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, 200);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search, open, value]);
+  const choices = [
+    ...new Map([...suppliers, ...remote].map((row) => [row.id, row])).values(),
+  ];
+  const selected = choices.find((s) => s.id === value);
+  const normalize = (value: string) =>
+    value
+      .normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "")
+      .toLowerCase();
+  const matches = choices
     .filter((s) =>
-      `${s.name} ${s.trade_name} ${s.code}`
-        .toLowerCase()
-        .includes(search.toLowerCase()),
+      normalize(`${s.name} ${s.trade_name} ${s.code}`).includes(
+        normalize(search),
+      ),
     )
     .slice(0, 20);
   return (
@@ -80,7 +124,11 @@ export function SupplierPicker({
               {s.code} · {s.name}
             </button>
           ))}
-          {!matches.length && <p>Nenhum fornecedor encontrado.</p>}
+          {loading && <p role="status">Buscando fornecedores…</p>}
+          {error && <p role="alert">{error}</p>}
+          {!loading && !error && !matches.length && (
+            <p>Nenhum fornecedor encontrado.</p>
+          )}
         </div>
       )}
     </div>

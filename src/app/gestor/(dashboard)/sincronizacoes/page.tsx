@@ -12,6 +12,7 @@ import {
 } from "@shared/components/admin/Primitives";
 import styles from "./history.module.css";
 import { ChevronDown, Database } from "lucide-react";
+import IntegrationHealth from "@shared/components/admin/IntegrationHealth";
 export default async function Sync() {
   const user = await requireSession();
   const context = await adminContext("history");
@@ -25,6 +26,7 @@ export default async function Sync() {
       />
       <DataNotice context={context} />
       {allowed(user.role, operationalRoles) && <SyncControl />}
+      {allowed(user.role, operationalRoles) && <IntegrationHealth />}
       <section className="admin-panel">
         <header>
           <div>

@@ -9,3 +9,6 @@ node_modules/
 .workflow-data/
 src/app/.well-known/
 public/vendor/maplibre/
+playwright-report/
+test-results/
+tests/e2e/.session.json

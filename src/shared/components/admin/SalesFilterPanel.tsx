@@ -109,6 +109,10 @@ export default function SalesFilterPanel({
           onChange={(event) => onCategoryChange(event.target.value)}
           placeholder="Ex.: balões, confeitaria…"
         />
+        <p className="admin-filter-hint">
+          Usa a classificação atual do catálogo. Mudanças de categoria podem
+          alterar a seleção de pedidos antigos.
+        </p>
       </HeaderFilterGroup>
       {hasFilters && (
         <button

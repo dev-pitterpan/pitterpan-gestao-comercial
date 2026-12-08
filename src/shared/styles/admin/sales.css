@@ -1316,7 +1316,7 @@
 }
 .admin-app .admin-table td .sales-refund-note {
   display: block;
-  color: var(--brand-accent);
+  color: var(--brand-accent-text);
   max-width: 105px;
 }
 .admin-table-pagination {

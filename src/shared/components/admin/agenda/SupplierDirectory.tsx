@@ -185,7 +185,9 @@ export default function SupplierDirectory({
   suppliers,
   save,
   busy,
+  control,
 }: {
+  control?: import("../../../lib/agenda/types").DirectoryControl;
   suppliers: Supplier[];
   save: Save;
   busy: boolean;
@@ -200,14 +202,17 @@ export default function SupplierDirectory({
       .normalize("NFD")
       .replace(/\p{Diacritic}/gu, "")
       .toLowerCase();
-  const rows = suppliers.filter((s) =>
-    normalize(
-      `${s.code} ${s.name} ${s.trade_name} ${s.state} ${s.contact}`,
-    ).includes(normalize(query)),
-  );
+  const rows = control
+    ? suppliers
+    : suppliers.filter((s) =>
+        normalize(
+          `${s.code} ${s.name} ${s.trade_name} ${s.state} ${s.contact}`,
+        ).includes(normalize(query)),
+      );
   const current = suppliers.find((s) => s.id === selected);
-  const pages = Math.max(1, Math.ceil(rows.length / pageSize));
-  const currentPage = Math.min(page, pages);
+  const pages =
+    control?.pages ?? Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = control?.page ?? Math.min(page, pages);
   return (
     <>
       <SupplierImport save={save} busy={busy} />
@@ -219,7 +224,7 @@ export default function SupplierDirectory({
                 RELAÇÕES QUE FAZEM A DIFERENÇA
               </span>
               <h2>
-                Fornecedores <small>{suppliers.length}</small>
+                Fornecedores <small>{control?.total ?? suppliers.length}</small>
               </h2>
             </div>
             <button
@@ -237,80 +242,86 @@ export default function SupplierDirectory({
             <input
               placeholder="Buscar nome, código, contato ou UF"
               aria-label="Buscar fornecedor"
-              value={query}
+              value={control?.query ?? query}
               onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
+                if (control) control.onQuery(e.target.value);
+                else {
+                  setQuery(e.target.value);
+                  setPage(1);
+                }
               }}
             />
           </label>
           <div className="agenda-list-footer">
-            <small>{rows.length} fornecedores encontrados</small>
+            <small>
+              {control?.total ?? rows.length} fornecedores encontrados
+            </small>
           </div>
           <div className="agenda-supplier-list">
-            {rows
-              .slice((currentPage - 1) * pageSize, currentPage * pageSize)
-              .map((s) => {
-                const whatsapp = whatsappLink(
-                  s.phone,
-                  `Olá! Aqui é da Pitter Pan Festas. Gostaria de falar com ${s.contact || "o responsável"}.`,
-                );
-                return (
-                  <div
-                    className={`agenda-supplier-row ${selected === s.id ? "is-selected" : ""}`}
-                    key={s.id}
+            {(control
+              ? rows
+              : rows.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+            ).map((s) => {
+              const whatsapp = whatsappLink(
+                s.phone,
+                `Olá! Aqui é da Pitter Pan Festas. Gostaria de falar com ${s.contact || "o responsável"}.`,
+              );
+              return (
+                <div
+                  className={`agenda-supplier-row ${selected === s.id ? "is-selected" : ""}`}
+                  key={s.id}
+                >
+                  <button
+                    onClick={() => {
+                      setSelected(s.id);
+                      setCreating(false);
+                    }}
                   >
-                    <button
-                      onClick={() => {
-                        setSelected(s.id);
-                        setCreating(false);
-                      }}
+                    <span className="agenda-avatar">
+                      <Building2 size={19} />
+                    </span>
+                    <span>
+                      <strong>{s.trade_name || s.name}</strong>
+                      <small>
+                        Cód. {s.code} · {s.state || "UF não informada"}
+                        {s.contact ? ` · ${s.contact}` : ""}
+                      </small>
+                    </span>
+                  </button>
+                  {whatsapp ? (
+                    <a
+                      href={whatsapp}
+                      className="agenda-icon-button agenda-whatsapp-link"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`WhatsApp de ${s.name}`}
                     >
-                      <span className="agenda-avatar">
-                        <Building2 size={19} />
-                      </span>
-                      <span>
-                        <strong>{s.trade_name || s.name}</strong>
-                        <small>
-                          Cód. {s.code} · {s.state || "UF não informada"}
-                          {s.contact ? ` · ${s.contact}` : ""}
-                        </small>
-                      </span>
+                      <WhatsAppIcon />
+                    </a>
+                  ) : (
+                    <button
+                      className="agenda-icon-button"
+                      disabled
+                      aria-label={`Cadastrar contato de ${s.name}`}
+                      title="Cadastre um contato na ficha"
+                    >
+                      <WhatsAppIcon />
                     </button>
-                    {whatsapp ? (
-                      <a
-                        href={whatsapp}
-                        className="agenda-icon-button agenda-whatsapp-link"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`WhatsApp de ${s.name}`}
-                      >
-                        <WhatsAppIcon />
-                      </a>
-                    ) : (
-                      <button
-                        className="agenda-icon-button"
-                        disabled
-                        aria-label={`Cadastrar contato de ${s.name}`}
-                        title="Cadastre um contato na ficha"
-                      >
-                        <WhatsAppIcon />
-                      </button>
-                    )}
-                    {s.catalog_url && (
-                      <a
-                        className="agenda-icon-button"
-                        href={s.catalog_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={`Catálogo de ${s.name}`}
-                      >
-                        <ExternalLink size={17} />
-                      </a>
-                    )}
-                  </div>
-                );
-              })}
+                  )}
+                  {s.catalog_url && (
+                    <a
+                      className="agenda-icon-button"
+                      href={s.catalog_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Catálogo de ${s.name}`}
+                    >
+                      <ExternalLink size={17} />
+                    </a>
+                  )}
+                </div>
+              );
+            })}
             {!rows.length && (
               <div className="agenda-empty">
                 {suppliers.length
@@ -323,8 +334,8 @@ export default function SupplierDirectory({
             label="Páginas de fornecedores"
             page={currentPage}
             pages={pages}
-            range={`${rows.length} fornecedores`}
-            onPageChange={setPage}
+            range={`${control?.total ?? rows.length} fornecedores`}
+            onPageChange={control?.onPage ?? setPage}
           />
         </section>
         {creating || current ? (

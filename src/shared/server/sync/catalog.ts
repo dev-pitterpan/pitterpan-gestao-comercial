@@ -1,3 +1,4 @@
+import { bulkVariantRecordSql } from "../database/catalog-raw.ts";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
@@ -35,18 +36,31 @@ export async function beginCatalog(id: string) {
     "INSERT INTO catalog_imports(id,status,store_domain,mapping) VALUES($1,'loading',$2,$3) ON CONFLICT DO NOTHING",
     [id, shop.domain, JSON.stringify(mapping)],
   );
-  const old = await db.query<{ operation_id: string | null }>(
-    "SELECT operation_id FROM catalog_imports WHERE id=$1",
+  const old = await db.query<{
+    operation_id: string | null;
+    operation_started_at: string | null;
+  }>(
+    "SELECT operation_id,operation_started_at FROM catalog_imports WHERE id=$1",
     [id],
   );
   if (old.rows[0].operation_id) return;
+  if (old.rows[0].operation_started_at)
+    throw new Error(
+      "A exportação anterior não teve confirmação. Confira a operação na Shopify antes de iniciar outra.",
+    );
+  const reserved = await db.query(
+    "UPDATE catalog_imports SET operation_started_at=now() WHERE id=$1 AND operation_started_at IS NULL AND operation_id IS NULL RETURNING id",
+    [id],
+  );
+  if (!reserved.rows.length)
+    throw new Error("Exportação já solicitada. Aguarde a confirmação.");
   const data = await shop.query<{
     bulkOperationRunQuery: {
       bulkOperation: { id: string } | null;
       userErrors: unknown[];
     };
   }>(
-    `mutation($query:String!){bulkOperationRunQuery(query:$query){bulkOperation{id}userErrors{field message}}}`,
+    `mutation($query:String!){bulkOperationRunQuery(query:$query,groupObjects:false){bulkOperation{id}userErrors{field message}}}`,
     { query: BULK_PRODUCTS_QUERY },
   );
   if (
@@ -153,7 +167,7 @@ export async function normalizeCatalogPage(id: string, cursor: number) {
   ).rows;
   const handles = new Map(collections.map((c) => [c.id, c.handle]));
   const { rows } = await db.query(
-    `SELECT v.line,v.data AS variant,p.data AS product,
+    `SELECT v.line,${bulkVariantRecordSql} AS variant,p.data AS product,
  COALESCE((SELECT jsonb_agg(c.data->>'id') FROM catalog_raw c WHERE c.import_id=v.import_id AND c.data->>'__parentId'=v.data->>'__parentId' AND c.data->>'id' LIKE 'gid://shopify/Collection/%'),'[]') AS collection_ids,
  COALESCE((SELECT jsonb_agg(m.data->'image') FROM catalog_raw m WHERE m.import_id=v.import_id AND m.data->>'__parentId'=v.data->>'__parentId' AND m.data->'image' IS NOT NULL AND m.data->'image'<>'null'::jsonb AND m.data->>'id' LIKE 'gid://shopify/MediaImage/%'),'[]') AS images
  FROM catalog_raw v LEFT JOIN catalog_raw p ON p.import_id=v.import_id AND p.data->>'id'=v.data->>'__parentId' AND NOT(p.data ? '__parentId') WHERE v.import_id=$1 AND v.line>$2 AND v.data->>'id' LIKE 'gid://shopify/ProductVariant/%' ORDER BY v.line LIMIT 250`,

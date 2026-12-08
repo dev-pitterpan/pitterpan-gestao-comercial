@@ -118,7 +118,9 @@ export default function NotesWorkspace({
   suppliers,
   save,
   busy,
+  control,
 }: {
+  control?: import("../../../lib/agenda/types").DirectoryControl;
   notes: Note[];
   suppliers: Supplier[];
   save: Save;
@@ -128,13 +130,15 @@ export default function NotesWorkspace({
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const note = notes.find((n) => n.id === selected);
-  const filtered = notes.filter((n) =>
-    `${n.title} ${n.body} ${suppliers.find((s) => s.id === n.supplier_id)?.name || ""}`
-      .toLowerCase()
-      .includes(query.toLowerCase()),
-  );
-  const pages = Math.max(1, Math.ceil(filtered.length / 20));
-  const currentPage = Math.min(page, pages);
+  const filtered = control
+    ? notes
+    : notes.filter((n) =>
+        `${n.title} ${n.body} ${suppliers.find((s) => s.id === n.supplier_id)?.name || ""}`
+          .toLowerCase()
+          .includes(query.toLowerCase()),
+      );
+  const pages = control?.pages ?? Math.max(1, Math.ceil(filtered.length / 20));
+  const currentPage = control?.page ?? Math.min(page, pages);
   return (
     <div className="agenda-directory-layout">
       <section className="admin-panel">
@@ -148,15 +152,21 @@ export default function NotesWorkspace({
           <input
             aria-label="Buscar notas"
             placeholder="Buscar nas notas e tarefas"
-            value={query}
+            value={control?.query ?? query}
             onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
+              if (control) control.onQuery(e.target.value);
+              else {
+                setQuery(e.target.value);
+                setPage(1);
+              }
             }}
           />
         </label>
         <div className="agenda-note-list">
-          {filtered.slice((currentPage - 1) * 20, currentPage * 20).map((n) => (
+          {(control
+            ? filtered
+            : filtered.slice((currentPage - 1) * 20, currentPage * 20)
+          ).map((n) => (
             <button
               key={n.id}
               className={n.id === selected ? "is-selected" : ""}
@@ -183,7 +193,8 @@ export default function NotesWorkspace({
           label="Páginas de notas"
           page={currentPage}
           pages={pages}
-          onPageChange={setPage}
+          range={`${control?.total ?? filtered.length} notas`}
+          onPageChange={control?.onPage ?? setPage}
         />
       </section>
       <NoteEditor

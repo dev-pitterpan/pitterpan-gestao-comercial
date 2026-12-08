@@ -1,0 +1,231 @@
+.workspace {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.intro {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.intro h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  color: var(--brand-blue, #023661);
+}
+.intro p,
+.muted {
+  color: var(--brand-muted, #3f3a42);
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 0;
+}
+.panel {
+  border: 1px solid #dce4ec;
+  border-radius: 16px;
+  background: #fff;
+  padding: 24px;
+  min-width: 0;
+  box-shadow: 0 3px 12px #02366103;
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.card {
+  background: #f5f8fb;
+  border: 1px solid #e1e8ef;
+  border-radius: 12px;
+  padding: 20px;
+  display: grid;
+  gap: 8px;
+}
+.card small {
+  color: var(--brand-muted, #3f3a42);
+  font-size: 12px;
+}
+.card strong {
+  color: var(--brand-blue, #023661);
+  font-size: clamp(21px, 2.1vw, 30px);
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cardAccent {
+  border-color: #db52273d;
+  background: #db522708;
+}
+.cardAccent strong {
+  color: var(--brand-accent, #db5227);
+}
+.notice {
+  border: 1px solid #dce4ec;
+  border-left: 3px solid var(--brand-blue, #023661);
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #f5f8fb;
+  color: #3f3a42;
+  font-size: 12px;
+  line-height: 1.8;
+}
+.warning {
+  border-left-color: var(--brand-accent, #db5227);
+  background: #db522706;
+}
+.scroll {
+  overflow-x: auto;
+  margin-top: 20px;
+}
+.table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 12px;
+  color: #3f3a42;
+}
+.table th {
+  text-align: left;
+  padding: 13px 12px;
+  background: #f5f8fb;
+  color: var(--brand-muted, #3f3a42);
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.table td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #edf1f5;
+  vertical-align: middle;
+}
+.table td small {
+  display: block;
+  color: var(--brand-muted, #3f3a42);
+  margin-top: 5px;
+  line-height: 1.6;
+}
+.table td a {
+  color: var(--brand-blue, #023661);
+  font-weight: 600;
+}
+.table .amount {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid #02366121;
+  border-radius: 6px;
+  padding: 4px 7px;
+  color: var(--brand-blue, #023661);
+  background: #02366106;
+  font-size: 10px;
+  margin: 3px 4px 3px 0;
+}
+.out {
+  color: var(--brand-ink, #0a0c12);
+  border-color: #db52273b;
+  background: #db522708;
+}
+.empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--brand-muted, #3f3a42);
+  line-height: 1.8;
+  font-size: 13px;
+}
+.thumb {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+  border: 1px solid #edf1f5;
+  border-radius: 9px;
+  background: white;
+}
+.product {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 240px;
+}
+.filters {
+  display: flex;
+  gap: 12px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+.filters label {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--brand-muted, #3f3a42);
+}
+.filters input,
+.filters select {
+  border: 1px solid #dce4ec;
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: white;
+  color: var(--brand-blue, #023661);
+  max-width: 100%;
+}
+.filters input:focus-visible,
+.filters select:focus-visible {
+  outline: 2px solid var(--brand-blue, #023661);
+  outline-offset: 2px;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .card {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  .cardsTable,
+  .cardsTable tbody,
+  .cardsTable tr,
+  .cardsTable td {
+    display: block;
+    width: 100%;
+  }
+  .cardsTable thead {
+    display: none;
+  }
+  .cardsTable tr {
+    padding: 16px 0;
+    border-bottom: 1px solid #edf1f5;
+  }
+  .cardsTable td {
+    border: 0;
+    padding: 6px 0;
+  }
+  .cardsTable td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    color: var(--brand-muted, #3f3a42);
+    margin-bottom: 4px;
+  }
+  .cardsTable .product {
+    min-width: 0;
+  }
+  .cardsTable .amount {
+    text-align: left;
+  }
+}
