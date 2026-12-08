@@ -1,3 +1,4 @@
+import { bulkVariantRecordSql } from "../src/shared/server/database/catalog-raw.ts";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
@@ -79,7 +80,7 @@ try {
         userErrors: unknown[];
       };
     }>(
-      `mutation($query:String!){bulkOperationRunQuery(query:$query){bulkOperation{id}userErrors{field message}}}`,
+      `mutation($query:String!){bulkOperationRunQuery(query:$query,groupObjects:false){bulkOperation{id}userErrors{field message}}}`,
       { query: BULK_PRODUCTS_QUERY },
     );
     if (
@@ -202,7 +203,7 @@ try {
   const productIds = new Set<string>();
   while (true) {
     const { rows } = await connection.query(
-      `SELECT v.line,v.data AS variant,p.data AS product,
+      `SELECT v.line,${bulkVariantRecordSql} AS variant,p.data AS product,
       COALESCE((SELECT jsonb_agg(c.data->>'id') FROM catalog_raw c WHERE c.import_id=v.import_id AND c.data->>'__parentId'=v.data->>'__parentId' AND c.data->>'id' LIKE 'gid://shopify/Collection/%'),'[]') AS collection_ids,
       COALESCE((SELECT jsonb_agg(m.data->'image') FROM catalog_raw m WHERE m.import_id=v.import_id AND m.data->>'__parentId'=v.data->>'__parentId' AND m.data->'image' IS NOT NULL AND m.data->'image'<>'null'::jsonb AND m.data->>'id' LIKE 'gid://shopify/MediaImage/%'),'[]') AS images
       FROM catalog_raw v LEFT JOIN catalog_raw p ON p.import_id=v.import_id AND p.data->>'id'=v.data->>'__parentId' AND NOT(p.data ? '__parentId')

@@ -54,7 +54,7 @@ test("categorias comerciais preservam o período e não transportam status finan
   );
   assert.deepEqual(
     categories.map((item) => item.code),
-    ["2004", "2005"],
+    ["2004", "2005", "2009"],
   );
   const refunds = categories.find((item) => item.code === "2005")!;
   const destination = new URL(refunds.href, "https://example.test");

@@ -1,26 +1,27 @@
 /* Management-only identity. Public catalogs and sign-in keep their own themes. */
 .admin-app.workspace-shell {
-  --brand-ink: #14233c;
-  --brand-blue: #2348ad;
-  --brand-blue-raised: #193c9e;
-  --brand-blue-soft: #eaf0ff;
-  --brand-midnight: #11234d;
-  --brand-muted: #52617a;
-  --brand-accent: #b62340;
-  --brand-accent-vivid: #f73a53;
-  --brand-accent-soft: #fff0f3;
-  --brand-yellow: #ffd45d;
-  --brand-gold-ink: #865300;
-  --brand-gold-soft: #fff4d6;
-  --brand-success: #11664e;
-  --brand-success-soft: #e4f7ef;
+  --brand-ink: #0a0c12;
+  --brand-blue: #023661;
+  --brand-blue-raised: #023661;
+  --brand-blue-soft: #edf3f8;
+  --brand-midnight: #0a0c12;
+  --brand-muted: #3f3a42;
+  --brand-accent: #db5227;
+  --brand-accent-vivid: #db5227;
+  --brand-accent-text: #3f3a42;
+  --brand-accent-soft: #fff4ef;
+  --brand-yellow: #db5227;
+  --brand-gold-ink: #3f3a42;
+  --brand-gold-soft: #fff4ef;
+  --brand-success: #023661;
+  --brand-success-soft: #edf3f8;
   --brand-line: #dfe6f2;
   --brand-canvas: #f3f6fc;
   --brand-surface: #fff;
   --brand-surface-alt: #f7f9fe;
-  --brand-focus: #335bd7;
-  --brand-series: #315bd7;
-  --brand-series-prior: #946112;
+  --brand-focus: #023661;
+  --brand-series: #023661;
+  --brand-series-prior: #76828e;
   --brand-shadow: 0 2px 4px #142b5810, 0 12px 24px #142b5805;
 }
 .admin-app.workspace-shell,
@@ -43,7 +44,7 @@
   color: var(--brand-ink);
 }
 .admin-app.workspace-shell .workspace-rail {
-  background: linear-gradient(175deg, #203e99, var(--brand-midnight) 68%);
+  background: linear-gradient(175deg, #023661, var(--brand-midnight) 68%);
   color: #e5ebfd;
 }
 .admin-app.workspace-shell .workspace-rail nav button.is-selected {
@@ -138,8 +139,8 @@
   background: #edf3fa;
 }
 .admin-app.workspace-shell .agenda-premium {
-  --calendar-ink: #152d46;
-  --calendar-muted: #667685;
+  --calendar-ink: #0a0c12;
+  --calendar-muted: #3f3a42;
   --calendar-accent: var(--brand-blue);
   --calendar-line: var(--brand-line);
 }
@@ -215,7 +216,7 @@
   color: var(--brand-success) !important;
 }
 .admin-app.workspace-shell :is(.rose, .admin-form-error) {
-  color: var(--brand-accent) !important;
+  color: var(--brand-accent-text) !important;
 }
 .admin-app.workspace-shell .amber {
   color: var(--brand-gold-ink) !important;

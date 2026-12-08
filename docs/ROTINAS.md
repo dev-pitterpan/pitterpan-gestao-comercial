@@ -18,12 +18,14 @@ A busca aceita nome, código, prefixo da faixa, `#3002`, `Rotina 3002` ou combin
 | 2006 | Ranking de clientes | Comercial | `/gestor/clientes/` | Disponível |
 | 2007 | Mapa de entregas | Comercial | `/gestor/mapa/` | Disponível |
 | 2008 | Vendas Loja | Comercial | `/gestor/winthor/balcao/` | Em breve |
+| 2009 | Movimentações | Comercial / Financeiro | `/gestor/vendas/movimentacoes/` | Disponível |
 | 3001 | Todos os produtos | Catálogo | `/gestor/produtos/` | Disponível |
 | 3002 | Ofertas | Catálogo | `/gestor/ofertas/` | Disponível |
 | 3003 | Produtos mais vendidos | Catálogo | `/gestor/produtos-vendidos/` | Disponível |
 | 3004 | Catálogos | Catálogo | `/gestor/catalogos/` | Disponível |
 | 3005 | Imagens do catálogo | Catálogo | `/gestor/catalogos/imagens/` | Disponível |
 | 3006 | Alterações na Shopify | Catálogo | `/gestor/alteracoes/` | Disponível |
+| 3007 | Qualidade cadastral | Catálogo | `/gestor/produtos/qualidade/` | Disponível |
 | 4001 | Estoque da Shopify | Estoque | `/gestor/estoque/` | Disponível |
 | 4002 | Estoque por loja | Estoque | `/gestor/winthor/estoque-por-loja/` | Em breve |
 | 4003 | Transferências | Estoque | `/gestor/winthor/transferencias/` | Em breve |

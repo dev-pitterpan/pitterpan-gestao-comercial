@@ -93,9 +93,15 @@ export async function fail(id: string) {
     owner.rows[0].workflow_id !== getWorkflowMetadata().workflowRunId
   )
     return;
+  const uncertain = await database().query(
+    "SELECT id FROM catalog_imports WHERE id=$1 AND operation_started_at IS NOT NULL AND operation_id IS NULL",
+    [id],
+  );
   await failJob(
     id,
-    "Não foi possível concluir a atualização. Os dados disponíveis continuam acessíveis. Tente novamente; se persistir, peça ao administrador para conferir a integração.",
+    uncertain.rows.length
+      ? "A solicitação de exportação não teve resultado confirmado. Confira a operação na Shopify antes de iniciar outra atualização. O catálogo publicado continua acessível."
+      : "Não foi possível concluir a atualização. Os dados disponíveis continuam acessíveis. Tente novamente; se persistir, peça ao administrador para conferir a integração.",
   );
   await database().query(
     "UPDATE catalog_imports SET status='failed' WHERE id=$1 AND status='loading'",

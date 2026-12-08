@@ -3,24 +3,26 @@ import { apiSession, sameOrigin } from "@shared/server/auth/session";
 import { database } from "@shared/server/database/client";
 import {
   AgendaError,
-  ensureAgenda,
   readWorkspace,
   saveWorkspace,
 } from "@shared/server/agenda/repository";
+import { requireTables } from "@shared/server/database/migrations";
 import { mutationSchema } from "@shared/lib/agenda/validation";
 import { calendarDate, shiftDate } from "@shared/lib/admin/date-range";
+import { z } from "zod";
 const headers = { "Cache-Control": "no-store" };
 async function connection() {
   if (!process.env.DATABASE_URL) throw new Error("database");
   const db = await database().connect();
   try {
-    await db.query("BEGIN");
-    await db.query("SELECT pg_advisory_xact_lock(81643001)");
-    await ensureAgenda(db);
-    await db.query("COMMIT");
+    await requireTables(db, [
+      "pitterpan_suppliers",
+      "pitterpan_appointments",
+      "pitterpan_supplier_notes",
+      "pitterpan_calendar_dates",
+    ]);
     return db;
   } catch (e) {
-    await db.query("ROLLBACK").catch(() => {});
     db.release();
     throw e;
   }
@@ -29,6 +31,19 @@ export async function GET(request: Request) {
   const auth = await apiSession(["admin", "gestor"]);
   if (auth.error) return auth.error;
   const params = new URL(request.url).searchParams;
+  const directory = z
+    .object({
+      supplierPage: z.coerce.number().int().min(1).max(100000).default(1),
+      notePage: z.coerce.number().int().min(1).max(100000).default(1),
+      supplierSearch: z.string().max(200).default(""),
+      noteSearch: z.string().max(200).default(""),
+    })
+    .safeParse(Object.fromEntries(params));
+  if (!directory.success)
+    return Response.json(
+      { error: "Filtros de agenda inválidos." },
+      { status: 400, headers },
+    );
   const start = calendarDate.safeParse(params.get("start")),
     end = calendarDate.safeParse(params.get("end"));
   if (
@@ -56,6 +71,7 @@ export async function GET(request: Request) {
         db,
         `${start.data}T00:00:00-03:00`,
         `${shiftDate(end.data, 1)}T00:00:00-03:00`,
+        directory.data,
       ),
       { headers },
     );

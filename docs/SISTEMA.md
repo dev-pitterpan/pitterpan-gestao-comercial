@@ -2,6 +2,26 @@
 
 Mapa funcional e técnico do painel da Floresta, América e Iririú.
 
+## Atualização de 08/12/2026 — continuidade da auditoria
+
+O financeiro passou a incluir a rotina **2009 — Movimentações**, dentro do módulo Financeiro. Ela lê transações Shopify por `processedAt`, separa SALE/CAPTURE de REFUND, ignora autorizações, falhas e testes, não soma eventos sem data e mantém moedas separadas. O resumo comercial por data do pedido continua identificado. A nova tela informa pedidos conferidos, dados pendentes e divergências entre os acumulados dos pedidos e suas transações (tolerância de uma unidade centesimal). Isso não representa conciliação bancária, repasse, custo ou lucro. A sincronização completa o histórico local de transações em lotes; o operador pode solicitar nova conferência das pendências. Exportação identifica a página, período, cobertura, moeda, fuso e data de geração.
+
+A rotina **3007 — Qualidade cadastral** confere todo o snapshot publicado: fotos, descrição, categoria, marca, SKU ausente/repetido, preço zero e marcações de editor no HTML. Não altera produtos. O HTML é consultado somente após uma importação que contenha `descriptionHtml`; versões anteriores são identificadas como não verificadas nesse critério. A cobertura não inclui produtos fora do snapshot publicado.
+
+Fornecedores e notas da agenda usam busca, contagem e paginação no servidor. O seletor de fornecedor consulta também registros fora da página atual. Compromissos e datas são limitados pelo período de até 93 dias, sem o antigo truncamento silencioso. A busca não desmonta o formulário a cada letra. As novas tabelas se reorganizam em fichas no celular.
+
+O webhook e o login reforçados no PR #48 foram preservados. A carga inicial configurada para mais de 60 dias agora verifica `read_all_orders` no aplicativo de vendas antes de registrar cobertura. A busca incremental continua por atualização, sem corte por criação de pedidos antigos. A rotina de checkouts obtém contagem exata e percorre apenas até a fronteira solicitada, partindo da ponta mais próxima; mantém páginas numeradas, limite de tempo e cache sem PII. O frete percorre páginas REST com orçamento e valida origem dos links antes de encaminhar credenciais.
+
+Chamadas GraphQL que não sejam leituras identificadas não são repetidas após resultado incerto. A solicitação de exportação do catálogo tem checkpoint anterior à mutação; resultados não confirmados exigem conferência e não disparam outra mutação automaticamente. `groupObjects` é explícito. A leitura pública usa `featuredMedia` e `ProductVariant.media`, inclusive no processamento de exportações por variante; o campo legado de barcode, que não era normalizado ou exibido, saiu da exportação. A integração futura de códigos múltiplos com o ERP permanece pendente.
+
+O build de produção executa migrações versionadas e transacionais de plataforma e vendas antes da compilação. Preview e testes não conectam ao banco de produção. **Não altere o SQL de uma versão aplicada: crie outro identificador de migração e mantenha as versões anteriores reproduzíveis.** As rotas de agenda, imagens e sincronização verificam a preparação sem criar tabelas durante a requisição. Publicação e rollback devem manter compatibilidade com as colunas aditivas.
+
+O modo alternativo do mapa usa `strict-origin-when-cross-origin` apenas na página do mapa, mantendo a proteção das APIs. O CSP adicional está em Report-Only, para observação antes de qualquer bloqueio de scripts. A política aplicada de enquadramento/objetos/base continua ativa. A paleta compartilhada de estilos e gráficos voltou às bases fornecidas: #0A0C12, #023661, #3F3A42, #76828E e #DB5227, com tons de superfície derivados; a estrutura da sidebar foi preservada.
+
+Sincronizações inclui um painel de saúde com recebimento, aplicação, reconciliação, fila e transações a conferir. `npm run db:retention` produz simulação de limpeza de payloads antigos, preservando metadados, versão ativa, três versões anteriores, versões recentes e referências de jobs em andamento. Não há limpeza automática habilitada. A execução com `-- --apply` é uma manutenção explícita, posterior à validação de backup/restauração. Os arquivos WebP públicos recebem ETag, mantendo a origem e a estratégia de cache.
+
+O CI inclui auditoria semanal de dependências e testes de navegador com PostgreSQL em memória e dados sintéticos, além das verificações existentes. A limitação de concorrência da suíte evita esgotar memória com instâncias WASM simultâneas. A situação de cada achado e as dependências de produção estão em [IMPLEMENTACAO-AUDITORIA-2026-12-08.md](IMPLEMENTACAO-AUDITORIA-2026-12-08.md).
+
 ## 1. Ambientes e fontes
 
 | Componente                                                       | Responsabilidade                                                                                                                                                                                          |

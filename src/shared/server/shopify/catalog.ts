@@ -17,7 +17,8 @@ type Variant = {
   compareAtPrice: string | null;
   inventoryQuantity?: number | null;
   inventoryPolicy: string;
-  image: Image | null;
+  image?: Image | null;
+  media?: { nodes: { image?: Image | null }[] };
 };
 type Parent = {
   id: string;
@@ -29,7 +30,8 @@ type Parent = {
   vendor: string;
   tags: string[];
   onlineStoreUrl: string | null;
-  featuredImage: Image | null;
+  featuredMedia?: { image?: Image | null } | null;
+  featuredImage?: Image | null;
   variants: Connection<Variant>;
   collections: Connection<Collection>;
 };
@@ -38,7 +40,7 @@ type Client = {
 };
 const pageInfo = "pageInfo { hasNextPage endCursor }";
 const variantFields =
-  "id sku title price compareAtPrice inventoryQuantity inventoryPolicy image { url altText }";
+  "id sku title price compareAtPrice inventoryQuantity inventoryPolicy media(first:1) { nodes { ... on MediaImage { image { url altText } } } }";
 const collectionFields = "id handle title";
 
 /** Every connection is drained, including nested variants and collections. */
@@ -68,7 +70,7 @@ export async function loadShopifyCatalog(
     "{ shop { currencyCode } }",
   );
   // Read membership directly: Shopify can silently ignore collection_id search.
-  const fields = `id status title handle description(truncateAt:180) productType vendor tags onlineStoreUrl featuredImage { url altText }
+  const fields = `id status title handle description(truncateAt:180) productType vendor tags onlineStoreUrl featuredMedia { ... on MediaImage { image { url altText } } }
     variants(first:1) { nodes { ${variantFields} } ${pageInfo} }
     collections(first:10) { nodes { ${collectionFields} } ${pageInfo} }`;
   const query = collectionIds.length
@@ -131,8 +133,13 @@ export async function loadShopifyCatalog(
             throw new Error("URL de produto inválida.");
           url.searchParams.set("variant", variantId);
           const image =
-            shopifyImageUrl(variant.image?.url) ||
-            shopifyImageUrl(parent.featuredImage?.url);
+            shopifyImageUrl(
+              variant.media?.nodes.find((item) => item.image)?.image?.url ||
+                variant.image?.url,
+            ) ||
+            shopifyImageUrl(
+              parent.featuredMedia?.image?.url || parent.featuredImage?.url,
+            );
           const stock = variant.inventoryQuantity ?? null;
           products.set(variant.id, {
             id: `shopify-${variantId}`,
@@ -297,8 +304,10 @@ export async function getShopifySelectedProducts(
         name: node.product.title,
         description: "",
         image:
-          shopifyImageUrl(node.image?.url) ||
-          "/assets/images/brand/product-placeholder.svg",
+          shopifyImageUrl(
+            node.media?.nodes.find((item) => item.image)?.image?.url ||
+              node.image?.url,
+          ) || "/assets/images/brand/product-placeholder.svg",
         category: node.product.productType,
         vendor: node.product.vendor,
         price: node.price,

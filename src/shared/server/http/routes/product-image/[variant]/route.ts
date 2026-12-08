@@ -1,9 +1,10 @@
 import { database, usesDatabase } from "../../../../database/client";
 import { activeSnapshot } from "../../../../database/catalog-repository";
 import { shopifyImageUrl } from "../../../../shopify/media";
+import { createHash } from "node:crypto";
 export const runtime = "nodejs";
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ variant: string }> },
 ) {
   const { variant } = await params;
@@ -25,8 +26,17 @@ export async function GET(
       )
       .catch(() => null);
     if (cached?.rows[0]?.webp) {
+      const etag = `"${createHash("sha256").update(cached.rows[0].webp).digest("hex")}"`;
+      const cache =
+        "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600";
+      if (request.headers.get("if-none-match") === etag)
+        return new Response(null, {
+          status: 304,
+          headers: { ETag: etag, "Cache-Control": cache },
+        });
       return new Response(new Uint8Array(cached.rows[0].webp), {
         headers: {
+          ETag: etag,
           "Content-Type": "image/webp",
           "Cache-Control":
             "public, max-age=3600, s-maxage=86400, stale-while-revalidate=3600",

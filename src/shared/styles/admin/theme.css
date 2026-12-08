@@ -547,7 +547,7 @@
 
 .admin-app .analytics-dashboard {
   --analytics-blue: var(--admin-blue);
-  --analytics-gold: #c4473d;
-  --analytics-rose: #c4473d;
+  --analytics-gold: var(--brand-accent, #db5227);
+  --analytics-rose: var(--brand-accent, #db5227);
   --analytics-teal: var(--admin-teal);
 }

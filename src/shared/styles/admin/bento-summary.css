@@ -175,7 +175,7 @@
   color: var(--bento-blue);
 }
 .bento-composition dl > div:nth-child(2) small {
-  color: var(--brand-accent);
+  color: var(--brand-accent-text);
 }
 .bento-composition dd {
   margin: 0;

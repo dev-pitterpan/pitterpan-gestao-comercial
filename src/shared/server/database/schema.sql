@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS catalog_state (
   singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
   active_import uuid REFERENCES catalog_imports(id)
 );
+ALTER TABLE catalog_imports ADD COLUMN IF NOT EXISTS operation_started_at timestamptz;
 INSERT INTO catalog_state(singleton) VALUES(true) ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS catalog_raw (
   import_id uuid NOT NULL REFERENCES catalog_imports(id) ON DELETE CASCADE,

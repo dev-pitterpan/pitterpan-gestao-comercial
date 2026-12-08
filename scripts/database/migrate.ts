@@ -1,19 +1,22 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { catalogImagesSchema } from "../../src/shared/server/catalog-images/schema.ts";
 import { database } from "../../src/shared/server/database/client.ts";
+import { applyMigration } from "../../src/shared/server/database/migrations.ts";
 if (existsSync(new URL("../../.env", import.meta.url)))
   process.loadEnvFile(new URL("../../.env", import.meta.url));
 const db = database();
+const connection = await db.connect();
 try {
-  await db.query(
-    await readFile(
-      new URL("../../src/shared/server/database/schema.sql", import.meta.url),
-      "utf8",
+  const base = await readFile(
+    new URL(
+      "../../src/shared/server/database/migrations/2026-12-08-platform.sql",
+      import.meta.url,
     ),
+    "utf8",
   );
-  await db.query(catalogImagesSchema);
+  await applyMigration(connection, "2026-12-08-platform-v1", base);
   console.log("Estrutura PostgreSQL criada/verificada.");
 } finally {
+  connection.release();
   await db.end();
 }

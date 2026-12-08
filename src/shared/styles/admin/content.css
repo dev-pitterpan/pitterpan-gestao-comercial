@@ -767,8 +767,13 @@
 }
 
 .workspace-header-query {
+  flex: 1;
   border-inline-start: 1px solid var(--admin-line);
   padding-inline-start: 16px;
+}
+
+.workspace-header-query > .admin-date-range {
+  margin-inline-start: auto;
 }
 
 .admin-select:has(> [data-header-filter]) {

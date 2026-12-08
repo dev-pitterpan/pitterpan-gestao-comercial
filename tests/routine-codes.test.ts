@@ -63,8 +63,8 @@ test("busca por código, prefixo, nome ou combinação preserva as permissões",
     assert.equal(result.length, 1, query);
     assert.equal(result[0].href, "/gestor/ofertas/");
   }
-  assert.equal(searchRoutines(admin, "30").length, 6);
-  assert.equal(searchRoutines(admin, "2").length, 8);
+  assert.equal(searchRoutines(admin, "30").length, 7);
+  assert.equal(searchRoutines(admin, "2").length, 9);
   assert.equal(searchRoutines(admin, "002").length, 0);
   assert.equal(searchRoutines(admin, "3001 ofertas").length, 0);
   assert.equal(searchRoutines(admin, "9999").length, 0);
