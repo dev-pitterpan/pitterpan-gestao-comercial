@@ -183,12 +183,18 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
           assert.match(html, /class="workspace-routine-code"/);
         }
         if (path.startsWith("/gestor/vendas/")) {
-          assert.match(html, /Rotina 2002: Pedidos/);
-          assert.match(html, /Rotina 2004: Financeiro/);
+          const sidebar = html.match(
+            /<aside\b[^>]*id="workspace-navigation"[\s\S]*?<\/aside>/,
+          )?.[0];
+          assert.ok(sidebar, "A navegação administrativa deve estar presente.");
+          assert.match(sidebar, /Rotina 2002: Pedidos/);
+          assert.match(sidebar, /Rotina 2004: Financeiro/);
           assert.doesNotMatch(
-            html,
+            sidebar,
             /aria-label="Rotina 2003:|aria-label="Rotina 2005:/,
           );
+          if (path !== "/gestor/vendas/resumo/")
+            assert.match(html, /class="content-routine-code"/);
         }
         if (path === "/gestor/vendas/resumo/") {
           assert.match(html, /<h1>Visão geral comercial<\/h1>/);

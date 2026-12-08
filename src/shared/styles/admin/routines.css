@@ -9,7 +9,8 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.workspace-routine-code {
+.workspace-routine-code,
+.content-routine-code {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -27,7 +28,8 @@
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
 }
-.workspace-routine.is-active .workspace-routine-code {
+.workspace-routine.is-active .workspace-routine-code,
+.content-categories > a[aria-current="page"] .content-routine-code {
   color: #386b86;
   background: #e4eff5;
   border-color: #cfe2ec;

@@ -42,9 +42,13 @@ export default function ContentCategories({ action }: { action?: ReactNode }) {
             key={item.href}
             href={item.href}
             title={`Rotina ${item.code} · ${item.label}`}
+            aria-label={`Rotina ${item.code}: ${item.label}`}
             aria-current={item.active ? "page" : undefined}
             scroll={false}
           >
+            <span className="content-routine-code" aria-hidden="true">
+              {item.code}
+            </span>
             <span>{item.label}</span>
             <Pending />
             {item.active && <ArrowUpRight size={13} aria-hidden="true" />}
