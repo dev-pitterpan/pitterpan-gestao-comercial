@@ -82,6 +82,7 @@ export default async function SalesWorkspace({
     ? Number(value("days"))
     : 30;
   return (
+    <>
     <SalesDashboard
       key={JSON.stringify([filters, days, page.view, value("metric")])}
       title={page.title}
@@ -92,5 +93,6 @@ export default async function SalesWorkspace({
       netFirst={value("metric") === "net"}
     />
     <SalesExceptions />
+    </>
   );
 }

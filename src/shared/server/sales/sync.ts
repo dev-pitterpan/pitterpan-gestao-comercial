@@ -3,7 +3,7 @@ import { readOrderDestination } from "./destinations.ts";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { database } from "../database/client.ts";
-import { salesClient } from "./config.ts";
+import { salesClient, salesConfig } from "./config.ts";
 import {
   orderFields,
   lineFields,
