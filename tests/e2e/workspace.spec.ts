@@ -148,14 +148,12 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     page.getByRole("heading", { name: "Estoque por loja", exact: true }),
   ).toBeVisible();
   await expect(
-    page
-      .getByRole("heading", { name: "Posições de estoque", exact: true })
-      .or(
-        page.getByRole("heading", {
-          name: "Aguardando a primeira leitura do WinThor",
-          exact: true,
-        }),
-      ),
+    page.getByRole("heading", { name: "Posições de estoque", exact: true }).or(
+      page.getByRole("heading", {
+        name: "Aguardando a primeira leitura do WinThor",
+        exact: true,
+      }),
+    ),
   ).toBeVisible();
   const hadSnapshot =
     (await page
