@@ -37,6 +37,8 @@ Escolha ou troque a foto pelo avatar da barra lateral, em Configurações ou em 
 
 ## 2. Mapa das telas
 
+As abas de acesso a outras rotinas mostram o código permanente ao lado do nome em Pedidos, Financeiro e Análises. Por exemplo: **2004 — Recebimentos**, **2005 — Estornos e reembolsos** e **2009 — Movimentações**. A identificação também está disponível para leitores de tela, sem depender do tooltip ou da busca por número. Os agrupamentos do menu e as permissões permanecem os mesmos.
+
 A barra global identifica a rotina e agrupa seus filtros logo ao lado. Em Pedidos, Pagamento, Atendimento, Entrega e Categoria do produto abrem seus próprios menus. As opções internas ficam à esquerda da faixa de navegação e o período fica à direita. Limpar os critérios mantém o período. Produtos, Ofertas e Estoque usam os grupos Categoria, Marca e Estoque e mantêm a busca por nome ou SKU na lista. Ofertas acrescenta Ordenação. Mapa de entregas e Imagens do catálogo também expõem seus critérios por categoria. Os menus sobrepõem o conteúdo e os campos GET mantêm vínculo com o formulário, a paginação e a exportação. O ícone de sair permanece na base da barra azul.
 
 A Visão geral reúne os indicadores da Shopify, o gráfico financeiro em granularidade diária ou semanal, a composição de recebimentos, os cinco produtos mais vendidos por unidades e o calendário de recebimentos. A comparação diária com o período anterior aparece quando a sincronização fornece cobertura suficiente para o intervalo. A composição exibe proporções quando o líquido e o reembolsado formam uma divisão válida do valor recebido. O calendário apresenta valores por data do pedido. A metodologia de Recebimentos e Reembolsos continua em “Como os valores são calculados”.
