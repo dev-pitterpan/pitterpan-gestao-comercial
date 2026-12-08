@@ -1,5 +1,7 @@
 import { database } from "@shared/server/database/client";
 import { salesConfig } from "@shared/server/sales/config";
+import { start } from "workflow/api";
+import { salesSync } from "@shared/workflows/sales-sync";
 import {
   salesTopics,
   validSignature,
@@ -62,6 +64,9 @@ export async function POST(request: Request) {
       ON CONFLICT(store) DO UPDATE SET last_webhook_at=EXCLUDED.last_webhook_at`,
       [store, delivery, topic, orderId],
     );
+    // The event is durable before dispatch. If dispatch fails, Shopify receives a
+    // retryable response and the periodic reconciliation remains the safety net.
+    await start(salesSync, []);
     return new Response(null, { status: 200 });
   } catch {
     return new Response("Não foi possível guardar o evento. Tente novamente.", {

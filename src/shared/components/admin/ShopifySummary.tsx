@@ -254,9 +254,26 @@ export default function ShopifySummary({
         <span>
           <ShieldCheck size={14} />
           {data.state?.completed_at
-            ? `Conferência: ${new Date(data.state.completed_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
+            ? `Reconciliação: ${new Date(data.state.completed_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`
             : "Importação inicial ainda não concluída"}
         </span>
+        {data.state?.last_webhook_at && (
+          <span>
+            Último evento recebido:{" "}
+            {new Date(data.state.last_webhook_at).toLocaleString("pt-BR", {
+              timeZone: "America/Sao_Paulo",
+            })}
+          </span>
+        )}
+        {data.state?.last_event_applied_at && (
+          <span>
+            Último evento aplicado:{" "}
+            {new Date(data.state.last_event_applied_at).toLocaleString(
+              "pt-BR",
+              { timeZone: "America/Sao_Paulo" },
+            )}
+          </span>
+        )}
         <span>{number(data.pending)} eventos na fila de sincronização</span>
         {data.oldestPendingAt && (
           <span>

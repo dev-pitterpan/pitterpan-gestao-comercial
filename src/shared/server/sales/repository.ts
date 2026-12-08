@@ -320,7 +320,7 @@ export async function readSales(
   );
   const ordersPage = await readSalesOrders(db, store, period, filters);
   const state = await db.query<Record<string, string | null>>(
-    "SELECT completed_at::text,until_at::text,last_webhook_at::text FROM pitterpan_sales_sync WHERE store=$1",
+    "SELECT completed_at::text,until_at::text,last_webhook_at::text,last_event_applied_at::text,coverage_from::date::text,coverage_through::text FROM pitterpan_sales_sync WHERE store=$1",
     [store],
   );
   const queue = await db.query<{
@@ -489,7 +489,7 @@ export async function readSalesOperations(
     values,
   );
   const state = await db.query<Record<string, string | null>>(
-    "SELECT completed_at::text,until_at::text,last_webhook_at::text FROM pitterpan_sales_sync WHERE store=$1",
+    "SELECT completed_at::text,until_at::text,last_webhook_at::text,last_event_applied_at::text,coverage_from::date::text,coverage_through::text FROM pitterpan_sales_sync WHERE store=$1",
     [store],
   );
   const queue = await db.query<{ pending: string; failed: string }>(

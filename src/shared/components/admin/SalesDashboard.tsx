@@ -409,7 +409,8 @@ export default function SalesDashboard({
       }).toString()}
     />
   ) : null;
-  const automaticStart = shiftDate(todayDate(), -59);
+  const automaticStart =
+    data?.state?.coverage_from || shiftDate(todayDate(), -59);
   const outsideAutomaticWindow =
     !!filters.start && filters.start < automaticStart;
   const linkParams = new URLSearchParams({
@@ -510,8 +511,9 @@ export default function SalesDashboard({
       )}
       {outsideAutomaticWindow && (
         <p className="admin-data-notice" role="status">
-          Este período inclui datas anteriores à janela automática de 60 dias.
-          Os totais consideram somente pedidos já importados e podem estar
+          O período começa antes da cobertura histórica importada (
+          {automaticStart}). Os resultados não representam todo o período. Os
+          totais consideram somente pedidos já importados e podem estar
           incompletos.
         </p>
       )}
