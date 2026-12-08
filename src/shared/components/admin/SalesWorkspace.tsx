@@ -83,16 +83,16 @@ export default async function SalesWorkspace({
     : 30;
   return (
     <>
-    <SalesDashboard
-      key={JSON.stringify([filters, days, page.view, value("metric")])}
-      title={page.title}
-      description={page.description}
-      initialFilters={filters}
-      initialDays={days}
-      view={page.view}
-      netFirst={value("metric") === "net"}
-    />
-    <SalesExceptions />
+      <SalesDashboard
+        key={JSON.stringify([filters, days, page.view, value("metric")])}
+        title={page.title}
+        description={page.description}
+        initialFilters={filters}
+        initialDays={days}
+        view={page.view}
+        netFirst={value("metric") === "net"}
+      />
+      <SalesExceptions />
     </>
   );
 }

@@ -26,7 +26,8 @@ function checkTime(deadline: number) {
     throw new Error("Etapa longa; repita para retomar.");
 }
 function safeErrorSummary(error: unknown) {
-  const message = error instanceof Error ? error.message : "Falha desconhecida.";
+  const message =
+    error instanceof Error ? error.message : "Falha desconhecida.";
   return message
     .replace(/\b(?:shpat|shpca)_[A-Za-z0-9_-]+\b/gi, "[segredo removido]")
     .replace(/\bBearer\s+[A-Za-z0-9._~+\/-]+=*/gi, "[credencial removida]")

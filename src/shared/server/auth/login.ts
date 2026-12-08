@@ -11,7 +11,12 @@ export async function consumeLoginAttempt(email: string, ipAddress?: string) {
   if (process.env.DATABASE_URL) {
     try {
       const db = database();
-      const accountAllowed = await consumeLoginBucket(db, accountKey, window, 8);
+      const accountAllowed = await consumeLoginBucket(
+        db,
+        accountKey,
+        window,
+        8,
+      );
       const ipAllowed = ipKey
         ? await consumeLoginBucket(db, ipKey, window, 40)
         : true;

@@ -259,12 +259,19 @@ export default function ShopifySummary({
         </span>
         {data.state?.last_webhook_at && (
           <span>
-            Último evento recebido: {new Date(data.state.last_webhook_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+            Último evento recebido:{" "}
+            {new Date(data.state.last_webhook_at).toLocaleString("pt-BR", {
+              timeZone: "America/Sao_Paulo",
+            })}
           </span>
         )}
         {data.state?.last_event_applied_at && (
           <span>
-            Último evento aplicado: {new Date(data.state.last_event_applied_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}
+            Último evento aplicado:{" "}
+            {new Date(data.state.last_event_applied_at).toLocaleString(
+              "pt-BR",
+              { timeZone: "America/Sao_Paulo" },
+            )}
           </span>
         )}
         <span>{number(data.pending)} eventos na fila de sincronização</span>
