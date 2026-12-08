@@ -184,6 +184,41 @@
   align-items: center;
   flex-wrap: wrap;
 }
+.setupSteps {
+  padding-left: 20px;
+  color: var(--brand-muted, #3f3a42);
+  font-size: 12px;
+  line-height: 1.8;
+  display: grid;
+  gap: 10px;
+  margin: 20px 0;
+}
+.setupSteps > li {
+  display: list-item;
+  list-style-type: decimal;
+}
+.connectorKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+  margin-top: 16px;
+}
+.connectorKey label {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: min(220px, 100%);
+  font-size: 12px;
+}
+.connectorKey input {
+  width: 100%;
+  border: 1px solid #dce4ec;
+  padding: 12px;
+  border-radius: 8px;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 11px;
+}
 @media (max-width: 700px) {
   .cards {
     grid-template-columns: 1fr;

@@ -1,0 +1,47 @@
+name: Verificar conector WinThor no Windows
+on:
+  pull_request:
+    paths:
+      - "connectors/winthor/**"
+      - "scripts/prepare-winthor.mjs"
+      - ".github/workflows/winthor-windows.yml"
+  push:
+    branches: [main]
+    paths:
+      - "connectors/winthor/**"
+      - "scripts/prepare-winthor.mjs"
+      - ".github/workflows/winthor-windows.yml"
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: connectors/winthor
+      - run: node --input-type=module -e "import oracledb from 'oracledb'; if (!oracledb.thin) throw new Error('Modo Thin indisponivel'); console.log(oracledb.versionString)"
+        working-directory: connectors/winthor
+      - run: node scripts/prepare-winthor.mjs
+      - shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($file in @('connectors/winthor/configurar.ps1','connectors/winthor/iniciar.ps1')) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $PWD $file),[ref]$tokens,[ref]$errors) | Out-Null
+            if ($errors.Count) { throw ($errors | Out-String) }
+          }
+          if ([int](& node -p 'parseInt(process.versions.node)') -lt 24) { throw 'Node.js 24 requerido' }
+          $secure = ConvertTo-SecureString 'fixture-password-only' -AsPlainText -Force
+          $encrypted = $secure | ConvertFrom-SecureString
+          $decrypted = $encrypted | ConvertTo-SecureString
+          if ((New-Object System.Net.NetworkCredential('', $decrypted)).Password -cne 'fixture-password-only') { throw 'DPAPI indisponivel' }
+          $folder = Join-Path $env:RUNNER_TEMP 'winthor-kit'
+          Expand-Archive -Path 'public/integrations/winthor/conector-winthor.zip' -DestinationPath $folder
+          if ((Get-ChildItem -File $folder).Count -ne 9) { throw 'Pacote incompleto' }
+          if (Test-Path (Join-Path $folder 'segredos.json')) { throw 'Pacote contem credenciais' }
+          Write-Host 'Scripts, driver, pacote ZIP e protecao local verificados sem conectar ao Oracle.'

@@ -122,6 +122,21 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
       assert.equal(guarded.status, 307);
       assert.match(guarded.headers.get("location"), /^\/login/);
       assert.equal((await get("/api/admin/sales/")).status, 401);
+      assert.equal(
+        (await get("/api/admin/winthor/connectors/", { method: "POST" }))
+          .status,
+        401,
+      );
+      assert.equal(
+        (await get("/api/integrations/winthor/stock/", { method: "POST" }))
+          .status,
+        401,
+      );
+      const connectorZip = await get(
+        "/integrations/winthor/conector-winthor.zip",
+      );
+      assert.equal(connectorZip.status, 200);
+      assert.ok((await connectorZip.arrayBuffer()).byteLength > 10000);
       assert.equal((await get("/login/")).status, 200);
       const removedVersions = await get("/gestor/versoes/", {
         headers: { cookie },
@@ -138,6 +153,7 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
         "/gestor/analises/",
         "/gestor/produtos/",
         "/gestor/produtos/qualidade/",
+        "/gestor/winthor/estoque-por-loja/",
         "/gestor/clientes/",
         "/gestor/mapa/",
         "/gestor/natal/",
@@ -165,6 +181,7 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
             "/gestor/analises/": "6001",
             "/gestor/produtos/": "3001",
             "/gestor/produtos/qualidade/": "3007",
+            "/gestor/winthor/estoque-por-loja/": "4002",
             "/gestor/clientes/": "2006",
             "/gestor/mapa/": "2007",
           }[path];

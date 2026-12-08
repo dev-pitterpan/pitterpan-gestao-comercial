@@ -15,6 +15,14 @@ try {
     "utf8",
   );
   await applyMigration(connection, "2026-12-08-platform-v1", base);
+  const winthor = await readFile(
+    new URL(
+      "../../src/shared/server/database/migrations/2026-12-08-winthor-stock.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await applyMigration(connection, "2026-12-08-winthor-stock-v1", winthor);
   console.log("Estrutura PostgreSQL criada/verificada.");
 } finally {
   connection.release();

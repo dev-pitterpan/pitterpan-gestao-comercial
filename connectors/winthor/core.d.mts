@@ -1,0 +1,28 @@
+export const MANAGEMENT_ORIGIN: string;
+export function identifier(value: string): string;
+export type Branch = { code: string; name: string };
+export function selectedBranches(value: unknown): Branch[];
+export function quantity(value: unknown): string;
+export function schemaColumns(
+  rows: { TABLE_NAME: string; COLUMN_NAME: string }[],
+): Set<string>;
+export function stockQuery(
+  owner: string,
+  found: Set<string>,
+  branches: Branch[],
+): string;
+export function normalizeRow(row: Record<string, unknown>): {
+  branch: string;
+  product: string;
+  name: string;
+  barcode: string;
+  unit: string;
+  balance: string;
+  reserved: string | null;
+};
+export function postStock(
+  token: string,
+  body: unknown,
+  fetcher?: (url: string, options: RequestInit) => Promise<Response>,
+  wait?: (ms: number) => Promise<void>,
+): Promise<Record<string, unknown>>;

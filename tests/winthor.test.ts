@@ -1,0 +1,260 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { PGlite } from "@electric-sql/pglite";
+import {
+  createConnector,
+  revokeConnector,
+  ingestStock,
+  readWinthorStock,
+} from "../src/shared/server/winthor/repository.ts";
+import {
+  stockMessage,
+  stockQuantity,
+} from "../src/shared/server/winthor/contract.ts";
+import {
+  quantity,
+  normalizeRow,
+  schemaColumns,
+  stockQuery,
+  postStock,
+} from "../connectors/winthor/core.mjs";
+const row = {
+  branch: "3",
+  product: "100",
+  name: "Produto sintético",
+  barcode: "07890001",
+  unit: "UN",
+  balance: "125.123456",
+  reserved: null,
+};
+async function fixture() {
+  const db = new PGlite();
+  await db.exec("CREATE TABLE pitterpan_admin_events(actor text,action text)");
+  await db.exec(
+    await readFile(
+      new URL(
+        "../src/shared/server/database/migrations/2026-12-08-winthor-stock.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  const connector = await createConnector(
+    db,
+    "Computador de teste",
+    "teste@example.test",
+  );
+  return { db, ...connector };
+}
+const start = (
+  id: string,
+  expectedRows = 1,
+  observedAt = new Date(Date.now() - 2000).toISOString(),
+) => ({
+  action: "start" as const,
+  id,
+  observedAt,
+  expectedRows,
+  branches: [{ code: "3", name: "Loja de teste" }],
+});
+test("estoque publica somente cargas completas, preserva decimais e torna reenvios idempotentes", async () => {
+  const { db, token } = await fixture();
+  try {
+    const id = randomUUID(),
+      message = start(id);
+    await ingestStock(db, token, message);
+    await ingestStock(db, token, message);
+    await assert.rejects(() =>
+      ingestStock(db, token, { action: "finish", id }),
+    );
+    assert.equal((await readWinthorStock(db)).snapshot, null);
+    const batch = { action: "batch" as const, id, batch: 0, rows: [row] };
+    await ingestStock(db, token, batch);
+    await ingestStock(db, token, batch);
+    await assert.rejects(() =>
+      ingestStock(db, token, { ...batch, rows: [{ ...row, balance: "99" }] }),
+    );
+    await ingestStock(db, token, { action: "finish", id });
+    await ingestStock(db, token, { action: "finish", id });
+    const result = await readWinthorStock(db);
+    assert.equal(result.total, 1);
+    assert.equal(result.rows[0].balance, "125.123456");
+    assert.equal(result.rows[0].reserved, null);
+    assert.equal(result.rows[0].barcode, "07890001");
+    const partial = randomUUID();
+    await ingestStock(db, token, start(partial, 2, new Date().toISOString()));
+    await ingestStock(db, token, {
+      action: "batch",
+      id: partial,
+      batch: 0,
+      rows: [{ ...row, balance: "999" }],
+    });
+    await assert.rejects(() =>
+      ingestStock(db, token, { action: "finish", id: partial }),
+    );
+    assert.equal((await readWinthorStock(db)).rows[0].balance, "125.123456");
+    await ingestStock(db, token, { action: "abort", id: partial });
+    assert.equal(
+      (
+        await db.query<{ n: string }>(
+          "SELECT count(*) n FROM pitterpan_winthor_stock WHERE import_id=$1",
+          [partial],
+        )
+      ).rows[0].n,
+      0,
+    );
+  } finally {
+    await db.close();
+  }
+});
+test("chave revogada, carga fora de ordem, duplicatas e filiais não selecionadas são recusadas", async () => {
+  const { db, token } = await fixture();
+  try {
+    const id = randomUUID();
+    await ingestStock(db, token, start(id, 3));
+    await assert.rejects(() =>
+      ingestStock(db, "a".repeat(64), { action: "health", health: "online" }),
+    );
+    await assert.rejects(() =>
+      ingestStock(db, token, { action: "batch", id, batch: 1, rows: [row] }),
+    );
+    await assert.rejects(() =>
+      ingestStock(db, token, {
+        action: "batch",
+        id,
+        batch: 0,
+        rows: [{ ...row, branch: "99" }],
+      }),
+    );
+    await assert.rejects(() =>
+      ingestStock(db, token, {
+        action: "batch",
+        id,
+        batch: 0,
+        rows: [row, row],
+      }),
+    );
+    await ingestStock(db, token, {
+      action: "batch",
+      id,
+      batch: 0,
+      rows: [row],
+    });
+    await assert.rejects(() =>
+      ingestStock(db, token, { action: "batch", id, batch: 1, rows: [row] }),
+    );
+    const next = await createConnector(
+      db,
+      "Novo computador",
+      "admin@example.test",
+    );
+    await assert.rejects(() =>
+      ingestStock(db, token, { action: "health", health: "online" }),
+    );
+    await ingestStock(db, next.token, { action: "health", health: "online" });
+    await revokeConnector(db, "admin@example.test");
+    await assert.rejects(() =>
+      ingestStock(db, next.token, { action: "health", health: "online" }),
+    );
+    assert.equal((await readWinthorStock(db)).snapshot, null);
+  } finally {
+    await db.close();
+  }
+});
+test("contrato não aceita lotes vazios, saldos aproximados ou dados fora do limite", () => {
+  assert.equal(
+    stockMessage.safeParse({
+      action: "start",
+      id: randomUUID(),
+      observedAt: new Date().toISOString(),
+      expectedRows: 0,
+      branches: [],
+    }).success,
+    false,
+  );
+  for (const balance of [NaN, 12.3, "1e8", "1.1234567", null])
+    assert.equal(
+      stockMessage.safeParse({
+        action: "batch",
+        id: randomUUID(),
+        batch: 0,
+        rows: [{ ...row, balance }],
+      }).success,
+      false,
+    );
+  assert.equal(
+    stockQuantity("999999999999999.123456"),
+    "999.999.999.999.999,123456",
+  );
+  assert.equal(stockQuantity("-1.500000"), "-1,5");
+  assert.equal(stockQuantity(null), "Não informado");
+  assert.throws(() => quantity(null));
+  assert.equal(quantity("-.500000"), "-0.500000");
+  assert.equal(
+    normalizeRow({
+      BRANCH: "03",
+      PRODUCT: "100",
+      NAME: "Teste",
+      BARCODE: "0123",
+      BALANCE: "1",
+      RESERVED: null,
+    }).branch,
+    "03",
+  );
+  assert.throws(() => schemaColumns([]));
+  const columns = schemaColumns(
+    [
+      "PCEST.CODFILIAL",
+      "PCEST.CODPROD",
+      "PCEST.QTESTGER",
+      "PCPRODUT.CODPROD",
+      "PCPRODUT.DESCRICAO",
+    ].map((value) => {
+      const [TABLE_NAME, COLUMN_NAME] = value.split(".");
+      return { TABLE_NAME, COLUMN_NAME };
+    }),
+  );
+  const sql = stockQuery("LOJA", columns, [{ code: "03", name: "Teste" }]);
+  assert.match(sql, /:branch0/);
+  assert.match(sql, /NULL AS RESERVED/);
+  assert.doesNotMatch(sql, /INSERT|UPDATE|DELETE|FOR UPDATE/i);
+  assert.throws(() =>
+    stockQuery("LOJA; DROP TABLE PCEST", columns, [
+      { code: "3", name: "Teste" },
+    ]),
+  );
+});
+test("envio repete apenas mensagens idempotentes e nunca segue redirects com a chave", async () => {
+  let attempts = 0;
+  await postStock(
+    "b".repeat(64),
+    { action: "health", health: "online" },
+    async (_url: string, options: RequestInit) => {
+      attempts++;
+      assert.equal(options.redirect, "error");
+      return new Response(
+        JSON.stringify(attempts === 1 ? {} : { accepted: true }),
+        { status: attempts === 1 ? 503 : 200 },
+      );
+    },
+    async () => {},
+  );
+  assert.equal(attempts, 2);
+  attempts = 0;
+  await assert.rejects(() =>
+    postStock(
+      "b".repeat(64),
+      { action: "health", health: "online" },
+      async () => {
+        attempts++;
+        return new Response(JSON.stringify({ error: "Revogada" }), {
+          status: 401,
+        });
+      },
+      async () => {},
+    ),
+  );
+  assert.equal(attempts, 1);
+});

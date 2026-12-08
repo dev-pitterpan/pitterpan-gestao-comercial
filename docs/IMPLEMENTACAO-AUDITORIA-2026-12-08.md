@@ -41,7 +41,7 @@ Base desta continuação: `a62d421cc3a3f5d4df9549cae680318f80551afc`. O PR #48 j
 | C20 — Dependências | Monitoramento semanal incluído. Alertas moderados transitivos do Workflow permanecem; não se aplicou o downgrade incompatível sugerido pelo npm audit. |
 | C21 — Testes operacionais | Navegador desktop/celular com dados sintéticos; autenticação, filtros/foco, movimentações, paginação e responsividade. Fluxos reais de gateway, matriz futura de permissões e WebGL com GPU continuam exigindo homologação específica. |
 | C22 — Cadastro | Conferência completa do snapshot disponível e identificação de cobertura. Não é uma varredura de todos os produtos que estejam fora desse snapshot. Correções em lote da Shopify precisam de prévia concreta e revisão dos registros. |
-| C23 — WinThor | Rotinas continuam identificadas como planejadas. Não existe conexão fictícia ou saldo por filial deduzido do agregado Shopify. |
+| C23 — WinThor | A rotina 4002 passou a oferecer conector Oracle de leitura para Windows, chave por computador e recebimento de cargas completas. Instalação, credenciais e homologação com o Oracle real ainda pendem do operador. Vendas de loja e transferências continuam planejadas. Não se deduz saldo por filial do agregado Shopify. |
 
 ## Preparação e ativação
 

@@ -47,6 +47,7 @@ export function applicationConfig(
           "/api/admin/:path*",
           "/api/auth/:path*",
           "/api/cron/:path*",
+          "/api/integrations/:path*",
           "/gestor/:path*",
           "/login/:path*",
         ].map((source) => ({

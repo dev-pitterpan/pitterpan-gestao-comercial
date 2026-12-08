@@ -12,3 +12,8 @@ public/vendor/maplibre/
 playwright-report/
 test-results/
 tests/e2e/.session.json
+public/integrations/winthor/
+connectors/winthor/config.json
+connectors/winthor/segredos.json
+connectors/winthor/diagnostico.json
+connectors/winthor/conector.lock
