@@ -29,8 +29,8 @@
     "test:server": "node tests/server.mjs",
     "test:e2e": "playwright test",
     "env:import": "node scripts/import-env.ts",
-    "prebuild": "node scripts/prepare-maplibre.mjs",
-    "predev": "node scripts/prepare-maplibre.mjs"
+    "prebuild": "node scripts/prepare-assets.mjs",
+    "predev": "node scripts/prepare-assets.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.104.5",

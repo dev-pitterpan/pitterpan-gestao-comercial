@@ -1,0 +1,38 @@
+PITTER PAN - CONECTOR WINTHOR - ESTOQUE POR LOJA (4002)
+
+1. Extraia todo o ZIP em uma pasta permanente no seu computador Windows.
+2. Instale Node.js 24 ou superior pelo site oficial https://nodejs.org.
+3. No sistema, acesse Estoque > Estoque por loja (4002) e gere a chave do computador.
+4. Abra Configurar.cmd. Informe a conexao, o proprietario das tabelas e um usuario Oracle de consulta.
+   Essas credenciais podem ser diferentes do usuario e senha do programa WinThor.
+5. Confira as filiais encontradas e selecione os codigos corretos. Nenhum codigo e presumido.
+6. Compare o saldo gerencial com o WinThor antes de usar o painel na operacao.
+7. Abra Iniciar.cmd e mantenha a janela aberta. A leitura ocorre a cada 10 minutos.
+
+Enquanto o computador estiver desligado, sem a rede da empresa ou com a janela fechada, as leituras param.
+O painel continua identificando a data da ultima leitura completa; nao e estoque em tempo real.
+O Windows pode pedir que voce desbloqueie os arquivos baixados nas Propriedades antes de executar.
+O conector nao instala servico nem altera a politica permanente do PowerShell.
+
+As senhas e a chave ficam criptografadas pelo Windows para a conta que configurou este computador.
+Nao compartilhe a pasta, segredos.json ou a chave. Para trocar de conta/computador, gere uma nova chave
+e configure novamente. A chave anterior deixa de funcionar.
+
+O diagnostico exige SELECT em PCEST e PCPRODUT do proprietario informado e consulta as colunas
+visiveis em ALL_TAB_COLUMNS. PCFILIAL e opcional, para identificar os nomes das filiais.
+Consulta: CODFILIAL/CODPROD/QTESTGER e, quando disponivel, QTRESERV; descricao, CODAUXILIAR e unidade.
+CODAUXILIAR e codigo de barras, nao um vinculo automaticamente confirmado com o SKU Shopify.
+Saldo disponivel, custos, precos, vendas e transferencias nao sao derivados destes campos.
+
+Oracle 12.1 ou superior pode usar modo Thin. Quando o banco exigir modo Thick, instale um Oracle
+Instant Client compativel (ex.: Client 19c para bases 11.2 ou posteriores) e informe sua pasta.
+Use a arquitetura 64 bits compativel com o Node.js. TNS pode exigir a pasta do tnsnames.ora.
+
+O conector executa SET TRANSACTION READ ONLY e consultas SELECT, sem INSERT/UPDATE/DELETE no Oracle.
+Nao use SYS ou SYSTEM. O responsavel pelo Oracle deve fornecer um usuario com privilegios minimos.
+Somente os dados das filiais selecionadas sao enviados por HTTPS para pitterpangestaocomercial.vercel.app.
+Se o envio falhar, a leitura anterior publicada e preservada. Uma interrupcao sem retorno de rede
+pode exigir aguardar ate 30 minutos antes de iniciar outra carga.
+
+Se houver erro, informe apenas o codigo e a mensagem, sem senhas/chaves nem o arquivo segredos.json.
+Esta versao precisa ser homologada com a instalacao real; os testes de desenvolvimento usam dados sinteticos.

@@ -208,7 +208,6 @@ export const workspaces: Workspace[] = [
         icon: "store",
         section: "Lojas físicas",
         access: "operations",
-        planned: true,
       },
       {
         code: "4003",

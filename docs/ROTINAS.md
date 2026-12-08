@@ -27,7 +27,7 @@ A busca aceita nome, código, prefixo da faixa, `#3002`, `Rotina 3002` ou combin
 | 3006 | Alterações na Shopify | Catálogo | `/gestor/alteracoes/` | Disponível |
 | 3007 | Qualidade cadastral | Catálogo | `/gestor/produtos/qualidade/` | Disponível |
 | 4001 | Estoque da Shopify | Estoque | `/gestor/estoque/` | Disponível |
-| 4002 | Estoque por loja | Estoque | `/gestor/winthor/estoque-por-loja/` | Em breve |
+| 4002 | Estoque por loja | Estoque | `/gestor/winthor/estoque-por-loja/` | Conector disponível; configurar e homologar no computador |
 | 4003 | Transferências | Estoque | `/gestor/winthor/transferencias/` | Em breve |
 | 5001 | Agenda e fornecedores | Agenda | `/gestor/agenda/` | Disponível |
 | 6001 | Análises Shopify | Análises | `/gestor/analises/` | Disponível |

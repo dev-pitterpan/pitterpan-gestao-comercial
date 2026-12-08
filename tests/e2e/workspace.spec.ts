@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 test.beforeEach(async ({ context }) => {
   await context.addCookies([
     JSON.parse(
@@ -136,4 +137,101 @@ test("agenda mantém foco ao buscar no servidor e encontra fornecedor fora da p�
   ).toBeVisible();
   await expect(search).toBeFocused();
   await expect(search).toHaveValue("Fornecedor teste 026");
+});
+
+test("WinThor conecta um computador de teste e publica somente uma leitura completa", async ({
+  page,
+  request,
+}, info) => {
+  await page.goto("/gestor/winthor/estoque-por-loja/");
+  await expect(
+    page.getByRole("heading", { name: "Estoque por loja", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Posições de estoque", exact: true }).or(
+      page.getByRole("heading", {
+        name: "Aguardando a primeira leitura do WinThor",
+        exact: true,
+      }),
+    ),
+  ).toBeVisible();
+  const hadSnapshot =
+    (await page
+      .getByRole("heading", { name: "Posições de estoque", exact: true })
+      .count()) > 0;
+  await expect(
+    page.getByRole("link", { name: "Baixar conector Windows" }),
+  ).toHaveAttribute("href", "/integrations/winthor/conector-winthor.zip");
+  const response = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/admin/winthor/connectors/") &&
+      r.request().method() === "POST",
+  );
+  await page
+    .getByRole("button", {
+      name: /Gerar chave do computador|Substituir chave do computador/,
+    })
+    .click();
+  const { token } = await (await response).json();
+  await expect(
+    page.getByRole("button", { name: "Copiar chave", exact: true }),
+  ).toBeVisible();
+  const id = randomUUID();
+  const send = (body: unknown) =>
+    request.post("/api/integrations/winthor/stock/", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: body,
+    });
+  expect(
+    (
+      await send({
+        action: "start",
+        id,
+        observedAt: new Date().toISOString(),
+        expectedRows: 9,
+        branches: [{ code: "03", name: "Filial sintética" }],
+      })
+    ).status(),
+  ).toBe(200);
+  expect((await send({ action: "finish", id })).status()).toBe(409);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", {
+      name: hadSnapshot
+        ? "Posições de estoque"
+        : "Aguardando a primeira leitura do WinThor",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const rows = Array.from({ length: 9 }, (_, i) => ({
+    branch: "03",
+    product: String(i + 1),
+    name: `Produto WinThor de teste ${i + 1}`,
+    barcode: "",
+    unit: "UN",
+    balance: "12.123456",
+    reserved: null,
+  }));
+  expect((await send({ action: "batch", id, batch: 0, rows })).status()).toBe(
+    200,
+  );
+  expect((await send({ action: "finish", id })).status()).toBe(200);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "Posições de estoque", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("12,123456", { exact: true }).first(),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Página 2", exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: info.outputPath("winthor-estoque.png"),
+    fullPage: true,
+  });
 });

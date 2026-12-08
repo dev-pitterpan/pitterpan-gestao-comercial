@@ -1,0 +1,12 @@
+{
+  "name": "pitterpan-winthor-connector",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "oracledb": "26.1.0"
+  }
+}
