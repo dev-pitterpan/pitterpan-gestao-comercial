@@ -110,7 +110,8 @@ export default function InfographicRanking({
                         background:
                           (item.value ?? 0) < 0
                             ? "var(--erp-danger)"
-                            : chartPalette[
+                            : item.color ||
+                              chartPalette[
                                 (start + index) % chartPalette.length
                               ],
                       }}
@@ -123,7 +124,7 @@ export default function InfographicRanking({
                       ? "Sem dados"
                       : isShare
                         ? format(item.value)
-                        : share === null
+                        : !participation || share === null
                           ? "Valor informado"
                           : `${share.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% dos grupos retornados`)}
                 </small>
@@ -142,8 +143,9 @@ export default function InfographicRanking({
         />
       )}
       <p className="infographic-note">
-        Escala compartilhada entre páginas. Percentuais usam todos os grupos
-        retornados; valores ausentes permanecem sem dados.
+        {participation
+          ? "Escala compartilhada entre páginas. Percentuais usam todos os grupos retornados; valores ausentes permanecem sem dados."
+          : "Escala compartilhada entre páginas. Valores ausentes permanecem sem dados; esta métrica não representa uma participação."}
       </p>
     </div>
   );

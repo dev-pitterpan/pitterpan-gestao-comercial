@@ -337,7 +337,10 @@ export default function FinanceOverview({
             tone: "gold",
           },
         ].map(({ key, label, hint, Icon, tone }) => (
-          <article key={key} className={`finance-kpi finance-kpi--${tone}`}>
+          <article
+            key={key}
+            className={`erp-value-readout ${tone === "rose" ? "is-danger" : ""}`}
+          >
             <span>
               <Icon size={17} />
               {label}

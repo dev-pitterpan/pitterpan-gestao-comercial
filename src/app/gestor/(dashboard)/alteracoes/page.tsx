@@ -59,7 +59,12 @@ export default async function Changes({
       <QuickFilters
         label="Filtrar alterações por tipo"
         items={[
-          ["all", "Todas", null, "info"],
+          [
+            "all",
+            "Todas",
+            data.counts.added + data.counts.removed + data.counts.changed,
+            "info",
+          ],
           ["added", "Entraram", data.counts.added, "success"],
           ["removed", "Saíram", data.counts.removed, "danger"],
           ["changed", "Alterados", data.counts.changed, "warning"],

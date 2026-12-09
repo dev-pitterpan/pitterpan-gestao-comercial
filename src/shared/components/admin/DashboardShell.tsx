@@ -159,6 +159,7 @@ export default function DashboardShell({
           modules={modules}
           active={activeModule.id}
           expanded={expanded}
+          expand={() => setExpanded(true)}
           query={query}
           setQuery={setQuery}
           close={() => setOpen(false)}

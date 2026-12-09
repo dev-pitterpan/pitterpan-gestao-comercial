@@ -130,6 +130,7 @@ export function ErpNavigation({
   setQuery,
   close,
   expanded,
+  expand,
   footer,
 }: {
   modules: Workspace[];
@@ -138,6 +139,7 @@ export function ErpNavigation({
   setQuery: (value: string) => void;
   close: () => void;
   expanded: boolean;
+  expand: () => void;
   footer: ReactNode;
 }) {
   const pathname = usePathname() || "/gestor/",
@@ -179,8 +181,10 @@ export function ErpNavigation({
             <span className="workspace-routine-code">{item.code}</span>
           </strong>
           {context && <small>{context}</small>}
+          {item.planned && (
+            <small className="workspace-planned">Em breve</small>
+          )}
         </span>
-        {item.planned && <small className="workspace-planned">Em breve</small>}
         <Pending />
       </Link>
     );
@@ -248,12 +252,13 @@ export function ErpNavigation({
                 <button
                   className="erp-nav-group"
                   type="button"
-                  onClick={() =>
+                  onClick={() => {
                     setOpened((current) => ({
                       ...current,
-                      [module.id]: !current[module.id],
-                    }))
-                  }
+                      [module.id]: !expanded || !current[module.id],
+                    }));
+                    if (!expanded) expand();
+                  }}
                   aria-expanded={!!opened[module.id]}
                   aria-controls={`erp-nav-${module.id}`}
                   title={module.title}

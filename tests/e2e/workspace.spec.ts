@@ -560,6 +560,11 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
   for (const [route, title, file] of [
     ["/gestor/", "Visão geral", "inicio-erp.png"],
     ["/gestor/produtos/", "Produtos", "produtos-erp.png"],
+    [
+      "/gestor/vendas/resumo/",
+      "Visão geral comercial",
+      "resumo-comercial-erp.png",
+    ],
   ]) {
     await page.goto(route);
     await expect(
@@ -582,6 +587,11 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
         )
         .toBeGreaterThan(0);
     }
+    if (route === "/gestor/vendas/resumo/")
+      await expect(page.locator(".shopify-performance")).toHaveAttribute(
+        "aria-busy",
+        "false",
+      );
     await page.screenshot({ path: info.outputPath(file), fullPage: false });
   }
 });
@@ -605,6 +615,21 @@ test("nova navegação busca por código e gráficos preservam consulta por tecl
     page.getByRole("heading", { name: "Estoque por loja", exact: true }),
   ).toBeVisible();
   await page.goto("/gestor/");
+  if ((page.viewportSize()?.width || 0) > 980) {
+    await page
+      .getByRole("button", { name: "Recolher rotinas", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Catálogo", exact: true }).click();
+    await expect(
+      page.getByRole("link", {
+        name: "Rotina 3001: Todos os produtos",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Recolher rotinas", exact: true }),
+    ).toBeVisible();
+  }
   const plot = page.getByRole("group", { name: /Valores por dia/ });
   await expect(plot).toBeVisible();
   await plot.focus();

@@ -171,7 +171,7 @@ export default function ShopifySummary({
             </Link>
           </div>
         </section>
-        <section className="bento-tile bento-statuses">
+        <section className="erp-exception-filters">
           <header>
             <div>
               <span className="bento-eyebrow">SITUAÇÕES DOS PEDIDOS</span>
@@ -211,9 +211,9 @@ export default function ShopifySummary({
                   {item.label}
                   <ArrowUpRight size={13} />
                 </span>
-                <strong>{money(item.value)}</strong>
+                <b>{number(item.count)} pedidos</b>
                 <small>
-                  {number(item.count)} pedidos
+                  {money(item.value)}
                   {item.status === "OPEN_BALANCE" &&
                   Number(total.outstanding_estimated)
                     ? " · parte calculada"
