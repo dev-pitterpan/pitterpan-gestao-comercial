@@ -8,10 +8,12 @@ import {
   revokeConnector,
   ingestStock,
   readWinthorStock,
+  productPhotos,
 } from "../src/shared/server/winthor/repository.ts";
 import {
   stockMessage,
   stockQuantity,
+  productFlags,
 } from "../src/shared/server/winthor/contract.ts";
 import {
   quantity,
@@ -20,6 +22,7 @@ import {
   stockQuery,
   postStock,
   stockBatches,
+  availableProductFields,
 } from "../connectors/winthor/core.mjs";
 import { applyMigration } from "../src/shared/server/database/migrations.ts";
 const exactQuantitiesSql = () =>
@@ -52,6 +55,15 @@ async function fixture(exactQuantities = true) {
     ),
   );
   if (exactQuantities) await db.exec(await exactQuantitiesSql());
+  await db.exec(
+    await readFile(
+      new URL(
+        "../src/shared/server/database/migrations/2026-12-09-winthor-product-details.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   const connector = await createConnector(
     db,
     "Computador de teste",
@@ -538,6 +550,173 @@ test("migração de quantidades mantém a leitura anterior e só altera o Postgr
       ).rows[0].numeric_scale,
       null,
     );
+  } finally {
+    await db.close();
+  }
+});
+
+test("cadastro opcional mantém NCM e estados independentes sem exigir colunas inexistentes", () => {
+  const source = normalizeRow({
+    BRANCH: "3",
+    PRODUCT: "100",
+    NAME: "Teste",
+    BALANCE: "0",
+    RESERVED: null,
+    NCM: "01012100",
+    REFERENCE: "FAB-001",
+    OBSERVATION: "FL",
+    BLOCKED_FLAG: "S",
+    BLOCKED_QUANTITY: ".00000000001",
+    BRAND: "Marca da origem",
+    EXCLUDED_AT: "2026-12-01",
+  });
+  const parsed = stockMessage.parse({
+    action: "batch",
+    id: randomUUID(),
+    batch: 0,
+    rows: [source],
+  });
+  if (parsed.action !== "batch") throw new Error("Lote esperado");
+  assert.equal(parsed.rows[0].attributes?.ncm, "01012100");
+  assert.equal(parsed.rows[0].attributes?.reference, "FAB-001");
+  assert.deepEqual(productFlags(source.attributes), {
+    discontinued: true,
+    blocked: true,
+    excluded: true,
+  });
+  const found = new Set([
+    "PCPRODUT.NBM",
+    "PCPRODUT.CODMARCA",
+    "PCMARCA.CODMARCA",
+    "PCMARCA.MARCA",
+    "PCEST.QTBLOQUEADA",
+  ]);
+  assert.deepEqual(availableProductFields(found), [
+    "ncm",
+    "brandCode",
+    "brand",
+    "blockedQuantity",
+  ]);
+  const sql = stockQuery("LOJA", found, [{ code: "3", name: "Teste" }]);
+  assert.match(sql, /p\.NBM AS "NCM"/);
+  assert.match(sql, /COUNT\(\*\)=1/);
+  assert.match(sql, /NULL AS "SUPPLIER"/);
+  assert.doesNotMatch(
+    sql,
+    /FROM LOJA.PCFORNEC|INSERT|UPDATE|DELETE|FOR UPDATE/i,
+  );
+});
+
+test("filtros mantêm fora de linha e bloqueados, contam códigos distintos e comparam filiais", async () => {
+  const { db, token } = await fixture();
+  try {
+    const id = randomUUID();
+    await ingestStock(db, token, {
+      ...start(id, 4),
+      connectorVersion: "1.1.0",
+      metadataFields: ["ncm", "observation", "blockedQuantity"],
+      branches: [
+        { code: "3", name: "Loja A" },
+        { code: "4", name: "Loja B" },
+      ],
+    });
+    const rows = [
+      {
+        ...row,
+        product: "1",
+        balance: "1",
+        attributes: { ncm: "01012100", observation: "FL" },
+      },
+      {
+        ...row,
+        product: "1",
+        branch: "4",
+        balance: "0",
+        attributes: { ncm: "01012100", observation: "FL" },
+      },
+      {
+        ...row,
+        product: "2",
+        balance: "-1",
+        attributes: { blockedQuantity: "2" },
+      },
+      { ...row, product: "3", balance: null, attributes: {} },
+    ];
+    await ingestStock(
+      db,
+      token,
+      stockMessage.parse({ action: "batch", id, batch: 0, rows }),
+    );
+    await ingestStock(db, token, { action: "finish", id });
+    const all = await readWinthorStock(db);
+    assert.equal(all.total, 4);
+    assert.equal(all.summary?.products, 3);
+    assert.equal(all.summary?.discontinued, 2);
+    assert.equal(all.summary?.blocked, 1);
+    assert.equal(all.summary?.unknown, 1);
+    assert.equal(all.summary?.negative, 1);
+    assert.equal(all.snapshot?.connector_version, "1.1.0");
+    assert.equal(
+      all.rows.find((r) => r.product_code === "1")?.positions.length,
+      2,
+    );
+    assert.equal((await readWinthorStock(db, "01012100")).total, 2);
+    assert.equal((await readWinthorStock(db, "0101.21.00")).total, 2);
+    assert.equal(
+      (await readWinthorStock(db, "", "", 1, { situation: "discontinued" }))
+        .total,
+      2,
+    );
+    assert.equal(
+      (await readWinthorStock(db, "", "", 1, { situation: "blocked" })).rows[0]
+        .product_code,
+      "2",
+    );
+    assert.equal(
+      (await readWinthorStock(db, "", "", 1, { stock: "unknown" })).total,
+      1,
+    );
+    assert.equal(
+      (
+        await readWinthorStock(db, "", "4", 1, {
+          stock: "zero",
+          situation: "discontinued",
+        })
+      ).total,
+      1,
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test("fotos usam SKU exato único da publicação ativa e recusam ambiguidades ou URLs externas", async () => {
+  const db = new PGlite();
+  try {
+    await db.exec(
+      "CREATE TABLE catalog_state(singleton boolean,active_import text); CREATE TABLE catalog_items(import_id text,sku text,variant_id text,image_url text,updated_at text); INSERT INTO catalog_state VALUES(true,'active');",
+    );
+    for (const [version, sku, variant, url] of [
+      ["active", "100", "1", "https://cdn.shopify.com/one.png"],
+      ["retired", "100", "2", "https://cdn.shopify.com/old.png"],
+      ["active", "101", "3", "https://cdn.shopify.com/a.png"],
+      ["active", "101", "4", null],
+      ["active", "102", "5", "https://example.test/image.png"],
+      ["active", "00103", "6", "https://cdn.shopify.com/wrong.png"],
+    ])
+      await db.query("INSERT INTO catalog_items VALUES($1,$2,$3,$4,'v1')", [
+        version,
+        sku,
+        variant,
+        url,
+      ]);
+    const photos = await productPhotos(db, ["100", "101", "102", "103"]);
+    assert.equal(photos.get("100")?.status, "matched");
+    assert.equal(photos.get("100")!.src, "https://cdn.shopify.com/one.png");
+    assert.equal(photos.get("101")?.status, "ambiguous");
+    assert.equal(photos.get("101")?.src, null);
+    assert.equal(photos.has("102"), false);
+    assert.equal(photos.has("103"), false);
   } finally {
     await db.close();
   }

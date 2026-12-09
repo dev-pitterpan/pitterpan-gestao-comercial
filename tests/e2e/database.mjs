@@ -31,6 +31,15 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  await readFile(
+    new URL(
+      "../../src/shared/server/database/migrations/2026-12-09-winthor-product-details.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 await db.exec(`INSERT INTO pitterpan_suppliers(id,code,name)
   SELECT md5(('supplier'||n)::text)::uuid,'SUP-'||n,'Fornecedor teste '||lpad(n::text,3,'0') FROM generate_series(1,26) n;`);
 const store = "fixture.myshopify.com",
@@ -47,6 +56,9 @@ await db.query(
  SELECT $1,'shopify-'||n,n::text,'gid://shopify/Product/'||n,'Produto de teste '||lpad(n::text,3,'0'),'TEST-'||n,'Descrição de teste','Festas','Marca de teste',NULL,'https://fixture.myshopify.com/products/test-'||n,'teste',now()::text,10,'BRL'
  FROM generate_series(1,60) n`,
   [snapshot],
+);
+await db.exec(
+  "UPDATE catalog_items SET sku=substring(sku from 6),image_url='https://cdn.shopify.com/test-product.png' WHERE variant_id::int BETWEEN 1 AND 9",
 );
 await db.query(
   `INSERT INTO pitterpan_sales_orders(store,id,name,processed_at,updated_at,financial_status,fulfillment_status,test,currency,total,received,refunded,net,transactions_status,transactions_checked_at,transactions_version)

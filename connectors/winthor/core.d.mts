@@ -19,6 +19,7 @@ export function normalizeRow(row: Record<string, unknown>): {
   unit: string;
   balance: string | null;
   reserved: string | null;
+  attributes: Record<string, string | null>;
 };
 export function stockBatches(
   rows: ReturnType<typeof normalizeRow>[],
@@ -30,3 +31,6 @@ export function postStock(
   wait?: (ms: number) => Promise<void>,
 ): Promise<Record<string, unknown>>;
 export const CONNECTOR_VERSION: string;
+export const productFields: Record<string, string[]>;
+export const productLookups: Record<string, string[]>;
+export function availableProductFields(found: Set<string>): string[];

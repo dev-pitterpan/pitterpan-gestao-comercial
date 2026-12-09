@@ -190,6 +190,10 @@ test("migrações de produção congeladas preparam uma instalação nova e são
       ["2026-12-08-sales-ledger-v1", "2026-12-08-sales-ledger.sql"],
       ["2026-12-08-winthor-stock-v1", "2026-12-08-winthor-stock.sql"],
       [
+        "2026-12-09-winthor-product-details-v1",
+        "2026-12-09-winthor-product-details.sql",
+      ],
+      [
         "2026-12-09-winthor-exact-quantities-v1",
         "2026-12-09-winthor-exact-quantities.sql",
       ],
@@ -231,7 +235,7 @@ test("migrações de produção congeladas preparam uma instalação nova e são
           "SELECT count(*)::int AS n FROM pitterpan_schema_migrations",
         )
       ).rows[0].n,
-      4,
+      5,
     );
   } finally {
     await db.close();

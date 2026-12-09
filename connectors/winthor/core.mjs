@@ -1,5 +1,41 @@
 import { Buffer } from "node:buffer";
-export const CONNECTOR_VERSION = "1.0.2";
+export const CONNECTOR_VERSION = "1.1.0";
+export const productFields = {
+  ncm: ["NBM", "NCM"],
+  reference: ["CODFAB", "REFERENCE"],
+  packaging: ["EMBALAGEM", "PACKAGING"],
+  brandCode: ["CODMARCA", "BRAND_CODE"],
+  departmentCode: ["CODEPTO", "DEPARTMENT_CODE"],
+  sectionCode: ["CODSEC", "SECTION_CODE"],
+  supplierCode: ["CODFORNEC", "SUPPLIER_CODE"],
+  observation: ["OBS2", "OBSERVATION"],
+  blockedFlag: ["BLOQUEIO", "BLOCKED_FLAG"],
+  grossWeight: ["PESOBRUTO", "GROSS_WEIGHT"],
+  netWeight: ["PESOLIQ", "NET_WEIGHT"],
+  unitsPerCase: ["QTUNITCX", "UNITS_PER_CASE"],
+};
+export const productLookups = {
+  brand: ["PCMARCA", "CODMARCA", "MARCA", "CODMARCA", "BRAND"],
+  department: ["PCDEPTO", "CODEPTO", "DESCRICAO", "CODEPTO", "DEPARTMENT"],
+  section: ["PCSECAO", "CODSEC", "DESCRICAO", "CODSEC", "SECTION"],
+  supplier: ["PCFORNEC", "CODFORNEC", "FORNECEDOR", "CODFORNEC", "SUPPLIER"],
+};
+const lookupAvailable = (found, [table, key, label, foreign]) =>
+  found.has(`PCPRODUT.${foreign}`) &&
+  found.has(`${table}.${key}`) &&
+  found.has(`${table}.${label}`);
+export function availableProductFields(found) {
+  return [
+    ...Object.entries(productFields)
+      .filter(([, [column]]) => found.has(`PCPRODUT.${column}`))
+      .map(([key]) => key),
+    ...Object.entries(productLookups)
+      .filter(([, entry]) => lookupAvailable(found, entry))
+      .map(([key]) => key),
+    ...(found.has("PCEST.QTBLOQUEADA") ? ["blockedQuantity"] : []),
+    ...(found.has("PCPRODUT.DTEXCLUSAO") ? ["excludedAt"] : []),
+  ];
+}
 export const MANAGEMENT_ORIGIN = "https://pitterpangestaocomercial.vercel.app";
 export function identifier(value) {
   if (!/^[A-Z][A-Z0-9_$#]{0,29}$/.test(value))
@@ -75,10 +111,22 @@ export function stockQuery(owner, found, branches) {
     found.has(`${table}.${column}`) ? `${alias}.${column}` : "NULL";
   const numeric = (value) =>
     `TO_CHAR(${value},'TM9','NLS_NUMERIC_CHARACTERS=''.,''')`;
+  const extras = [
+    `${found.has("PCEST.QTBLOQUEADA") ? numeric("e.QTBLOQUEADA") : "NULL"} AS BLOCKED_QUANTITY`,
+    `${found.has("PCPRODUT.DTEXCLUSAO") ? "TO_CHAR(p.DTEXCLUSAO,'YYYY-MM-DD')" : "NULL"} AS EXCLUDED_AT`,
+    ...Object.values(productFields).map(
+      ([column, alias]) => `${optional("PCPRODUT", column, "p")} AS "${alias}"`,
+    ),
+    ...Object.values(productLookups).map((entry) => {
+      const [table, key, label, foreign, alias] = entry;
+      return `${lookupAvailable(found, entry) ? `(SELECT CASE WHEN COUNT(*)=1 THEN MIN(d.${label}) END FROM ${owner}.${table} d WHERE d.${key}=p.${foreign})` : "NULL"} AS "${alias}"`;
+    }),
+  ];
   return `SELECT CAST(e.CODFILIAL AS VARCHAR2(40)) AS BRANCH, CAST(e.CODPROD AS VARCHAR2(40)) AS PRODUCT,
     p.DESCRICAO AS NAME, ${optional("PCPRODUT", "CODAUXILIAR", "p")} AS BARCODE,
     ${optional("PCPRODUT", "UNIDADE", "p")} AS UNIT,
-    ${numeric("e.QTESTGER")} AS BALANCE, ${found.has("PCEST.QTRESERV") ? numeric("e.QTRESERV") : "NULL"} AS RESERVED
+    ${numeric("e.QTESTGER")} AS BALANCE, ${found.has("PCEST.QTRESERV") ? numeric("e.QTRESERV") : "NULL"} AS RESERVED,
+    ${extras.join(",\n    ")}
     FROM ${owner}.PCEST e LEFT JOIN ${owner}.PCPRODUT p ON p.CODPROD=e.CODPROD
     WHERE e.CODFILIAL IN (${branches.map((_, i) => `:branch${i}`).join(",")})
     ORDER BY e.CODFILIAL,e.CODPROD`;
@@ -108,6 +156,24 @@ export function normalizeRow(row) {
   };
   const balance = amount("BALANCE", "QTESTGER");
   const reserved = row.RESERVED == null ? null : amount("RESERVED", "QTRESERV");
+  const attributes = Object.fromEntries(
+    [
+      ...Object.entries(productFields).map(([key, [, alias]]) => [key, alias]),
+      ...Object.entries(productLookups).map(([key, entry]) => [key, entry[4]]),
+    ].map(([key, alias]) => [
+      key,
+      row[alias] == null ? null : String(row[alias]).trim() || null,
+    ]),
+  );
+  attributes.blockedQuantity =
+    row.BLOCKED_QUANTITY == null
+      ? null
+      : amount("BLOCKED_QUANTITY", "QTBLOQUEADA");
+  attributes.excludedAt =
+    row.EXCLUDED_AT == null ? null : String(row.EXCLUDED_AT).trim() || null;
+  for (const [key, value] of Object.entries(attributes))
+    if (value && value.length > 32767)
+      throw new Error(`${context}${key}: texto fora do limite suportado.`);
   return {
     branch,
     product,
@@ -116,6 +182,7 @@ export function normalizeRow(row) {
     unit,
     balance,
     reserved,
+    attributes,
   };
 }
 // Leave room for the message envelope under the API's 700000-byte limit.

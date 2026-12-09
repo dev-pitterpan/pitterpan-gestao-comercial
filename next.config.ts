@@ -35,7 +35,7 @@ export function applicationConfig(
             {
               key: "Content-Security-Policy-Report-Only",
               value:
-                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.shopify.com https://*.shopify.com; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://tile.openstreetmap.org; worker-src 'self' blob:; frame-src 'self' https://meet.jit.si; object-src 'none'; base-uri 'self'",
+                "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://cdn.shopify.com https://*.shopify.com https://*.shopifycdn.com; font-src 'self' data:; connect-src 'self' https://tiles.openfreemap.org https://tile.openstreetmap.org; worker-src 'self' blob:; frame-src 'self' https://meet.jit.si; object-src 'none'; base-uri 'self'",
             },
             {
               key: "Referrer-Policy",

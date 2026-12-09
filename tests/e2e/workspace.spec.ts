@@ -155,6 +155,27 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
       }),
     ),
   ).toBeVisible();
+  const setup = page.locator("details").filter({
+    has: page.getByText("Configuração da conexão", { exact: true }),
+  });
+  if (
+    !(await setup.evaluate((element) => (element as HTMLDetailsElement).open))
+  )
+    await page.getByText("Configuração da conexão", { exact: true }).click();
+  await page.route(
+    "https://cdn.shopify.com/test-product.png**",
+    async (route) => {
+      if (new URL(route.request().url()).searchParams.get("width") === "160") {
+        await route.fulfill({ status: 404 });
+        return;
+      }
+      await route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect x="20" y="18" width="60" height="70" rx="12" fill="#023661"/><circle cx="50" cy="44" r="15" fill="#db5227"/><text x="50" y="75" text-anchor="middle" fill="white" font-size="10">TESTE</text></svg>',
+      });
+    },
+  );
   const hadSnapshot =
     (await page
       .getByRole("heading", { name: "Posições de estoque", exact: true })
@@ -189,6 +210,15 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
         id,
         observedAt: new Date().toISOString(),
         expectedRows: 9,
+        connectorVersion: "1.1.0",
+        metadataFields: [
+          "ncm",
+          "brand",
+          "department",
+          "observation",
+          "blockedQuantity",
+          "excludedAt",
+        ],
         branches: [{ code: "03", name: "Filial sintética" }],
       })
     ).status(),
@@ -210,6 +240,14 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     barcode: "",
     unit: "UN",
     balance: "12.123456" as string | null,
+    attributes: {
+      ncm: "39269090",
+      brand: "Marca de teste",
+      department: "Festas",
+      observation: null,
+      blockedQuantity: null,
+      excludedAt: null,
+    } as Record<string, string | null>,
     reserved: null,
   }));
   rows[0].name = "";
@@ -217,7 +255,10 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   const fullDescription = "Descrição WinThor de teste preservada. ".repeat(20);
   rows[1].name = fullDescription.trim();
   rows[1].balance = "0.1234567890123456789";
-  rows[2].balance = "9".repeat(126);
+  rows[8].balance = "9".repeat(126);
+  rows[0].attributes.observation = "FL";
+  rows[1].attributes.blockedQuantity = "2";
+  rows[2].attributes.excludedAt = "2026-01-01";
   expect((await send({ action: "batch", id, batch: 0, rows })).status()).toBe(
     200,
   );
@@ -230,32 +271,100 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     page.getByText("12,123456", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Descrições não informadas na origem", { exact: true }),
+    page.getByText("Descrições não informadas na origem:", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("Descrição não informada na origem", { exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("Saldos não informados na origem", { exact: true }),
+    page.getByText("Saldos não informados na origem:", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("0,1234567890123456789", { exact: true }),
   ).toBeVisible();
-  const missingRow = page
-    .getByRole("row")
-    .filter({ hasText: "Código WinThor 1 ·" });
-  await expect(
-    missingRow.locator('td[data-label="Saldo gerencial"]'),
-  ).toHaveText("Não informado");
-  await page.getByText("Ver descrição completa", { exact: true }).click();
-  await expect(page.locator("details[open]")).toContainText(
-    fullDescription.trim(),
+  const missingRow = page.getByRole("row").filter({
+    has: page.getByRole("button", {
+      name: "Ver ficha do produto 1 na filial 03",
+      exact: true,
+    }),
+  });
+  await expect(missingRow.locator('td[data-label="Estoque"]')).toContainText(
+    "Não informado",
   );
+  await expect(missingRow.locator("img")).toHaveAttribute(
+    "src",
+    /cdn\.shopify\.com\/test-product\.png/,
+  );
+  await expect(
+    missingRow.getByText("Fora de linha", { exact: true }),
+  ).toBeVisible();
+  await expect
+    .poll(() =>
+      missingRow
+        .locator("img")
+        .evaluate((image) => (image as HTMLImageElement).naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(missingRow.locator("img")).toHaveAttribute(
+    "src",
+    "https://cdn.shopify.com/test-product.png",
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.screenshot({
+    path: info.outputPath("winthor-table.png"),
+    fullPage: false,
+  });
+  const product = page.getByRole("button", {
+    name: "Ver ficha do produto 2 na filial 03",
+    exact: true,
+  });
+  await product.click();
+  const dialog = page.getByRole("dialog", {
+    name: "Ficha do produto 2",
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(fullDescription.trim());
+  await expect(dialog).toContainText("39269090");
+  await expect(
+    dialog.getByText("Bloqueio informado", { exact: true }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("winthor-ficha.png"),
+    fullPage: false,
+  });
+  const branchStocks = dialog.getByRole("heading", {
+    name: "Estoque nas filiais importadas",
+    exact: true,
+  });
+  await branchStocks.scrollIntoViewIfNeeded();
+  await expect(branchStocks).toBeVisible();
+  const dialogBounds = await dialog.boundingBox();
+  expect(dialogBounds!.x).toBeGreaterThanOrEqual(0);
+  expect(dialogBounds!.x + dialogBounds!.width).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
+  await page.keyboard.press("Escape");
+  await expect(product).toBeFocused();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     ),
   ).toBe(true);
+  await page.getByRole("button", { name: /^Cadastro\b/ }).click();
+  await page.getByRole("radio", { name: "Fora de linha", exact: true }).click();
+  await expect(page).toHaveURL(/situation=discontinued/);
+  await expect(
+    page.getByRole("table").getByText("Fora de linha", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^Cadastro\b/ }).click();
+  await expect(
+    page.getByRole("radio", { name: "Fora de linha", exact: true }),
+  ).toBeChecked();
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("link", { name: "Limpar consulta", exact: true })
+    .click();
   await page.getByRole("link", { name: "Página 2", exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
   expect(
