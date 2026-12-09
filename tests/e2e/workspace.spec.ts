@@ -763,15 +763,22 @@ test("gráficos circulares alternam rosca e pizza, mantêm proporções e navega
     chart.getByRole("button", { name: "Rosca", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(chart.locator(".erp-distribution-plot svg")).toBeVisible();
+  const mix = (await page.locator(".workspace-mix-card").boundingBox())!,
+    stock = (await page.locator(".workspace-stock-card").boundingBox())!;
+  expect(mix.width).toBeGreaterThan(300);
+  expect(stock.width).toBeGreaterThan(300);
+  if (page.viewportSize()!.width > 980)
+    expect(mix.x + mix.width).toBeLessThan(stock.x);
+  else expect(mix.y + mix.height).toBeLessThan(stock.y);
   const figure = chart.getByRole("group", { name: /em rosca\. Use as setas/ });
+  expect((await figure.boundingBox())!.width).toBeGreaterThan(200);
   await figure.focus();
   await page.keyboard.press("End");
   await expect(chart.locator(".erp-distribution-center")).toContainText(
     "16,7%",
   );
-  await page.screenshot({
+  await chart.screenshot({
     path: info.outputPath("graficos-rosca.png"),
-    fullPage: false,
   });
   await chart.getByRole("button", { name: "Pizza", exact: true }).click();
   await expect(
@@ -787,8 +794,69 @@ test("gráficos circulares alternam rosca e pizza, mantêm proporções e navega
       () => document.documentElement.scrollWidth <= innerWidth + 1,
     ),
   ).toBe(true);
-  await page.screenshot({
+  await chart.screenshot({
     path: info.outputPath("graficos-pizza.png"),
-    fullPage: false,
   });
+});
+
+test("círculos de conversão mostram cada etapa em relação às sessões sem somar os percentuais", async ({
+  page,
+}, info) => {
+  const row = {
+    sessions: 1000,
+    sessions_with_cart_additions: 300,
+    sessions_that_reached_checkout: 400,
+    sessions_that_completed_checkout: 20,
+  };
+  await page.route("**/api/admin/analytics/**", async (route) => {
+    if (
+      new URL(route.request().url()).searchParams.get("report") !==
+      "conversion-funnel"
+    )
+      return route.continue();
+    await route.fulfill({
+      json: {
+        id: "conversion-funnel",
+        currency: "BRL",
+        timezone: "America/Sao_Paulo",
+        window: {
+          start: "2026-11-01",
+          end: "2026-11-30",
+          previousStart: "2026-10-02",
+          previousEnd: "2026-10-31",
+        },
+        table: { columns: [], rows: [row] },
+        totals: { columns: [], rows: [row] },
+        previousTotals: null,
+        comparisonAvailable: false,
+        generatedAt: "2026-12-09T12:00:00Z",
+      },
+    });
+  });
+  await page.goto("/gestor/analises/?relatorio=conversion-funnel", {
+    waitUntil: "domcontentloaded",
+  });
+  const journey = page.getByRole("group", {
+    name: "Funil de conversão das sessões",
+    exact: true,
+  });
+  await expect(journey.getByRole("img")).toHaveCount(4);
+  await expect(
+    journey.getByRole("img", {
+      name: "Chegaram ao checkout: 40%",
+      exact: true,
+    }),
+  ).toBeVisible();
+  const checkout = journey
+    .getByRole("button")
+    .filter({ hasText: "Chegaram ao checkout" });
+  await checkout.click();
+  await expect(checkout).toHaveAttribute("aria-pressed", "true");
+  await expect(journey.getByRole("status")).toContainText("40% das sessões");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  await journey.screenshot({ path: info.outputPath("graficos-conversao.png") });
 });

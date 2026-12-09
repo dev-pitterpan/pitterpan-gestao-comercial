@@ -87,21 +87,15 @@ export function circularChartData(
   };
 }
 
-/** Nested funnel stages are independent progress measures, never pizza slices. */
+/** Each stage has its own ratio to sessions, never a share of the other stages. */
 export function sessionProgress(values: (number | null)[]) {
   const base = values[0];
-  let last = Infinity;
-  const consistent = values.every((value) => {
-    if (value === null) return true;
-    if (!Number.isFinite(value) || value < 0 || value > last) return false;
-    last = value;
-    return true;
-  });
   return values.map((value) =>
-    consistent &&
     base !== null &&
+    Number.isFinite(base) &&
     base > 0 &&
     value !== null &&
+    Number.isFinite(value) &&
     value >= 0 &&
     value <= base
       ? (100 * value) / base

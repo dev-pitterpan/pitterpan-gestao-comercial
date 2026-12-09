@@ -125,6 +125,9 @@
   border-radius: 14px;
   outline-offset: 3px;
 }
+.erp-distribution-figure:focus-visible {
+  outline: 2px solid #8595ef;
+}
 .erp-distribution-plot {
   width: 100%;
   height: 100%;
@@ -175,6 +178,7 @@
   left: 0;
   right: 0;
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
   align-items: center;

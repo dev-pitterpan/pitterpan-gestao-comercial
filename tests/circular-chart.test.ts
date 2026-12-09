@@ -67,11 +67,13 @@ test("tolerância numérica aceita arredondamento binário e preserva parcelas p
 test("conversão usa a base de sessões e não soma etapas sobrepostas", () => {
   assert.deepEqual(sessionProgress([1000, 300, 100, 20]), [100, 30, 10, 2]);
   assert.deepEqual(sessionProgress([1000, null, 100, 20]), [100, null, 10, 2]);
+  assert.deepEqual(sessionProgress([100, 20, 40, 1]), [100, 20, 40, 1]);
+  assert.deepEqual(sessionProgress([100, null, 110, 1]), [100, null, null, 1]);
+  assert.deepEqual(sessionProgress([100, -2, 20, 1]), [100, null, 20, 1]);
   for (const values of [
     [0, 0, 0, 0],
     [null, 20, 10, 1],
-    [100, 20, 40, 1],
-    [100, null, 110, 1],
+    [Infinity, 20, 10, 1],
   ])
     assert.deepEqual(sessionProgress(values), [null, null, null, null]);
 });
