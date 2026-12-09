@@ -911,6 +911,7 @@
   }
   .dialog {
     width: 100%;
+    max-width: none;
     max-height: 100dvh;
     height: 100dvh;
     margin: 0;

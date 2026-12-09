@@ -305,9 +305,14 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
         .evaluate((image) => (image as HTMLImageElement).naturalWidth),
     )
     .toBeGreaterThan(0);
+  await expect(missingRow.locator("img")).toHaveAttribute(
+    "src",
+    "https://cdn.shopify.com/test-product.png",
+  );
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: info.outputPath("winthor-table.png"),
-    fullPage: true,
+    fullPage: false,
   });
   const product = page.getByRole("button", {
     name: "Ver ficha do produto 2 na filial 03",
@@ -326,8 +331,19 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   ).toBeVisible();
   await page.screenshot({
     path: info.outputPath("winthor-ficha.png"),
-    fullPage: true,
+    fullPage: false,
   });
+  const branchStocks = dialog.getByRole("heading", {
+    name: "Estoque nas filiais importadas",
+    exact: true,
+  });
+  await branchStocks.scrollIntoViewIfNeeded();
+  await expect(branchStocks).toBeVisible();
+  const dialogBounds = await dialog.boundingBox();
+  expect(dialogBounds!.x).toBeGreaterThanOrEqual(0);
+  expect(dialogBounds!.x + dialogBounds!.width).toBeLessThanOrEqual(
+    page.viewportSize()!.width,
+  );
   await page.keyboard.press("Escape");
   await expect(product).toBeFocused();
   expect(
@@ -336,11 +352,16 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     ),
   ).toBe(true);
   await page.getByRole("button", { name: "Cadastro", exact: true }).click();
-  await page.getByRole("radio", { name: "Fora de linha", exact: true }).check();
+  await page.getByRole("radio", { name: "Fora de linha", exact: true }).click();
   await expect(page).toHaveURL(/situation=discontinued/);
   await expect(
     page.getByRole("table").getByText("Fora de linha", { exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Cadastro", exact: true }).click();
+  await expect(
+    page.getByRole("radio", { name: "Fora de linha", exact: true }),
+  ).toBeChecked();
+  await page.keyboard.press("Escape");
   await page
     .getByRole("link", { name: "Limpar consulta", exact: true })
     .click();

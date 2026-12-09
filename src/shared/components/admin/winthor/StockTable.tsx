@@ -40,11 +40,20 @@ function Photo({
 }) {
   const [failed, setFailed] = useState(false);
   const [original, setOriginal] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
   const resized = src ? cardImage(src, large ? 720 : 160) : null;
+  useEffect(() => {
+    // A cached failure can happen before React attaches the error handler.
+    if (src && ref.current?.complete && ref.current.naturalWidth === 0) {
+      if (!original && resized !== src) setOriginal(true);
+      else setFailed(true);
+    }
+  }, [src, resized, original]);
   return (
     <span className={large ? styles.largePhoto : styles.photo}>
       {src && !failed ? (
         <img
+          ref={ref}
           src={original ? src : resized!}
           alt={large ? name : ""}
           loading="lazy"
