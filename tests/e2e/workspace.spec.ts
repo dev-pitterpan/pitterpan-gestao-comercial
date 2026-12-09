@@ -365,6 +365,10 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     ),
   ).toBe(true);
   await page.getByRole("button", { name: /^Cadastro\b/ }).click();
+  await page.screenshot({
+    path: info.outputPath("winthor-filtros.png"),
+    fullPage: false,
+  });
   await page.getByRole("radio", { name: "Fora de linha", exact: true }).click();
   await expect(page).toHaveURL(/situation=discontinued/);
   await expect(
@@ -475,6 +479,9 @@ test("manutenção fica restrita ao administrador e perfis operacionais preserva
 test("administração reúne integrações e visual ERP mantém a paleta no sistema", async ({
   page,
 }, info) => {
+  await page.route("https://cdn.shopify.com/test-product.png**", (route) =>
+    route.fulfill({ status: 404 }),
+  );
   await page.goto("/gestor/administracao/winthor/");
   await expect(
     page.getByRole("heading", { name: "Integração WinThor", exact: true }),
@@ -511,6 +518,9 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     ),
   ).toBe(true);
+  expect(
+    (await page.locator(".erp-integration-banner > div").boundingBox())!.width,
+  ).toBeGreaterThan(200);
   await page.screenshot({
     path: info.outputPath("administracao-winthor.png"),
     fullPage: true,
@@ -528,6 +538,18 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
         () => document.documentElement.scrollWidth <= window.innerWidth + 1,
       ),
     ).toBe(true);
+    if (route === "/gestor/produtos/") {
+      const photo = page.locator(".admin-product-name img").first();
+      await expect(photo).toHaveAttribute(
+        "src",
+        "/assets/images/brand/product-placeholder.svg",
+      );
+      await expect
+        .poll(() =>
+          photo.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    }
     await page.screenshot({ path: info.outputPath(file), fullPage: false });
   }
 });

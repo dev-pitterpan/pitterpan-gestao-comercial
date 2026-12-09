@@ -780,3 +780,51 @@
     height: 32px;
   }
 }
+
+/* Mobile reading widths remain intentional even beside status badges. */
+.erp-admin-workspace .admin-inline-note {
+  max-width: none;
+}
+.erp-update-guide > header {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.erp-update-guide > header > a {
+  flex-shrink: 0;
+}
+@media (max-width: 760px) {
+  .erp-integration-banner {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    align-items: start;
+  }
+  .erp-integration-banner > .admin-badge {
+    grid-column: 2;
+    justify-self: start;
+    margin-left: 0;
+  }
+  .erp-integration-banner > svg {
+    margin-top: 3px;
+  }
+}
+@media (max-width: 600px) {
+  .admin-app.workspace-shell .content-overview-categories {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    overflow: visible;
+    gap: 3px;
+  }
+  .admin-app.workspace-shell .content-overview-categories > a {
+    min-width: 0;
+    padding: 10px 5px;
+    white-space: normal;
+    text-align: center;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .admin-app.workspace-shell .content-overview-categories:has(> a:only-child) {
+    grid-template-columns: 1fr;
+  }
+}

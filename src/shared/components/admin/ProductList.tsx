@@ -6,7 +6,7 @@ import DragScroll from "./DragScroll";
 import { Download, Search, ArrowUpRight, Package } from "lucide-react";
 import type { AdminProduct, AdminQuery } from "../../server/admin/repository";
 import { formatMoney } from "../../lib/money";
-import { cardImage } from "../../lib/catalog/image";
+import ProductThumbnail from "./ProductThumbnail";
 import { number } from "./Primitives";
 export function stockLabel(stock: number | null, low: number, high: number) {
   return stock === null
@@ -220,13 +220,7 @@ export default function ProductList({
                 <tr key={p.id}>
                   <td>
                     <div className="admin-product-name">
-                      <img
-                        src={cardImage(p.image, 120)}
-                        alt=""
-                        width={48}
-                        height={48}
-                        loading="lazy"
-                      />
+                      <ProductThumbnail src={p.image} />
                       <div>
                         <strong>{p.name}</strong>
                         <small>SKU {p.sku || "não informado"}</small>
