@@ -1,5 +1,5 @@
 PITTER PAN - CONECTOR WINTHOR - ESTOQUE POR LOJA (4002)
-Versao 1.0.2
+Versao 1.1.0
 
 1. Extraia todo o ZIP em uma pasta permanente no seu computador Windows.
 2. Instale Node.js 24 ou superior pelo site oficial https://nodejs.org.
@@ -38,11 +38,11 @@ pode exigir aguardar ate 30 minutos antes de iniciar outra carga.
 Se houver erro, informe apenas o codigo e a mensagem, sem senhas/chaves nem o arquivo segredos.json.
 Esta versao precisa ser homologada com a instalacao real; os testes de desenvolvimento usam dados sinteticos.
 
-ATUALIZACAO DE UMA PASTA JA CONFIGURADA (1.0.0 OU 1.0.1 PARA 1.0.2)
+ATUALIZACAO DE UMA PASTA JA CONFIGURADA (1.0.x PARA 1.1.0)
 Feche o conector. Baixe o ZIP atualizado e extraia em outra pasta.
 Copie apenas core.mjs e connector.mjs para a pasta que ja estava configurada, substituindo os dois arquivos.
 Mantenha config.json, segredos.json e node_modules nessa pasta; nao gere outra chave e nao refaca o configurador.
-Abra o Iniciar.cmd da pasta original com a mesma conta Windows. O inicio identifica a versao 1.0.2.
+Abra o Iniciar.cmd da pasta original com a mesma conta Windows. O inicio identifica a versao 1.1.0.
 
 A versao 1.0.1 preserva posicoes de estoque sem descricao na origem, sem inventar um nome no cadastro.
 O painel identifica esses produtos pelo codigo e informa quantas posicoes nao possuem descricao.
@@ -57,3 +57,14 @@ QTRESERV nulo tambem continua sem valor informado. Valores invalidos, infinitos 
 continuam impedindo a publicacao, com o campo QTESTGER/QTRESERV, filial e produto na mensagem.
 Antes de atualizar o computador, a versao correspondente deve estar publicada na Gestao Comercial.
 A migracao de quantidades e executada somente no PostgreSQL da Gestao Comercial, nunca no Oracle.
+
+A versao 1.1.0 acrescenta campos opcionais do cadastro: NCM (NBM), referencia do fabricante,
+embalagem, marca, departamento, secao, fornecedor, pesos e fator de embalagem, conforme colunas
+visiveis ao usuario de consulta. OBS2 identifica a marcacao de fora de linha; bloqueio cadastral
+(BLOQUEIO), quantidade bloqueada (QTBLOQUEADA) e exclusao (DTEXCLUSAO) sao consultados quando existem.
+As tabelas opcionais PCMARCA/PCDEPTO/PCSECAO/PCFORNEC fornecem nomes apenas para chaves unicas.
+Ausencia de coluna/permissao e valor vazio sao distinguidos na ficha. Nenhum produto e ocultado
+por estar fora de linha, bloqueado ou excluido. Nao se calcula disponibilidade para venda.
+As fotos sao consultadas no catalogo da Gestao Comercial, somente quando SKU = codigo WinThor
+com correspondencia unica, confirmada pelo operador. Nenhum arquivo local de imagem e acessado.
+Publicar o receptor e aplicar a migracao PostgreSQL antes de substituir os dois arquivos locais.

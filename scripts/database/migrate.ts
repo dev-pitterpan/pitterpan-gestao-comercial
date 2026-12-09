@@ -35,6 +35,18 @@ try {
     "2026-12-09-winthor-exact-quantities-v1",
     exactQuantities,
   );
+  const productDetails = await readFile(
+    new URL(
+      "../../src/shared/server/database/migrations/2026-12-09-winthor-product-details.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await applyMigration(
+    connection,
+    "2026-12-09-winthor-product-details-v1",
+    productDetails,
+  );
   console.log("Estrutura PostgreSQL criada/verificada.");
 } finally {
   connection.release();

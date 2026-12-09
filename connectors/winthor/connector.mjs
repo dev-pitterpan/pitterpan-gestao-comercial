@@ -9,6 +9,7 @@ import {
   stockQuery,
   normalizeRow,
   stockBatches,
+  availableProductFields,
   postStock,
 } from "./core.mjs";
 const root = new URL("./", import.meta.url);
@@ -60,7 +61,7 @@ async function connection() {
 }
 async function columns(db) {
   const result = await db.execute(
-    "SELECT TABLE_NAME,COLUMN_NAME FROM ALL_TAB_COLUMNS WHERE OWNER=:owner AND TABLE_NAME IN ('PCEST','PCPRODUT','PCFILIAL')",
+    "SELECT TABLE_NAME,COLUMN_NAME FROM ALL_TAB_COLUMNS WHERE OWNER=:owner AND TABLE_NAME IN ('PCEST','PCPRODUT','PCFILIAL','PCMARCA','PCDEPTO','PCSECAO','PCFORNEC')",
     { owner: config.owner },
   );
   return schemaColumns(result.rows);
@@ -159,6 +160,8 @@ async function sync() {
       observedAt,
       expectedRows: count,
       branches,
+      connectorVersion: CONNECTOR_VERSION,
+      metadataFields: availableProductFields(found),
     });
     started = true;
     if (start.nextBatch !== 0)

@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type { SqlClient } from "../database/catalog-repository.ts";
-import type { StockMessage } from "./contract.ts";
+import type { StockMessage, ProductAttributes } from "./contract.ts";
+import { shopifyImageUrl } from "../shopify/media.ts";
 export class WinthorError extends Error {
   status: number;
   constructor(message: string, status = 409) {
@@ -73,6 +74,8 @@ type Import = {
   next_batch: number;
   branches: { code: string; name: string }[];
   observed_at: string | Date;
+  connector_version: string | null;
+  metadata_fields: string[];
 };
 export async function ingestStock(
   db: SqlClient,
@@ -119,6 +122,10 @@ export async function ingestStock(
             new Date(message.observedAt).toISOString() ||
           JSON.stringify(existing.branches) !==
             JSON.stringify(message.branches) ||
+          (existing.connector_version ?? null) !==
+            (message.connectorVersion ?? null) ||
+          JSON.stringify(existing.metadata_fields ?? []) !==
+            JSON.stringify(message.metadataFields ?? []) ||
           !["loading", "active"].includes(existing.status)
         )
           throw new WinthorError(
@@ -157,13 +164,15 @@ export async function ingestStock(
       )
         throw new WinthorError("A leitura é anterior à versão já publicada.");
       await db.query(
-        "INSERT INTO pitterpan_winthor_imports(id,connector_id,observed_at,expected_rows,branches) VALUES($1,$2,$3,$4,$5::jsonb)",
+        "INSERT INTO pitterpan_winthor_imports(id,connector_id,observed_at,expected_rows,branches,connector_version,metadata_fields) VALUES($1,$2,$3,$4,$5::jsonb,$6,$7::jsonb)",
         [
           message.id,
           connector.id,
           message.observedAt,
           message.expectedRows,
           JSON.stringify(message.branches),
+          message.connectorVersion ?? null,
+          JSON.stringify(message.metadataFields ?? []),
         ],
       );
       return { id: message.id, nextBatch: 0, receivedRows: 0 };
@@ -222,9 +231,9 @@ export async function ingestStock(
       if (distinct.size !== message.rows.length)
         throw new WinthorError("Produto repetido na mesma filial.");
       await db.query(
-        `INSERT INTO pitterpan_winthor_stock(import_id,branch_code,product_code,name,barcode,unit,balance,reserved)
-        SELECT $1,x.branch,x.product,x.name,x.barcode,x.unit,x.balance::numeric,x.reserved::numeric
-        FROM jsonb_to_recordset($2::jsonb) AS x(branch text,product text,name text,barcode text,unit text,balance text,reserved text)`,
+        `INSERT INTO pitterpan_winthor_stock(import_id,branch_code,product_code,name,barcode,unit,balance,reserved,attributes)
+        SELECT $1,x.branch,x.product,x.name,x.barcode,x.unit,x.balance::numeric,x.reserved::numeric,coalesce(x.attributes,'{}'::jsonb)
+        FROM jsonb_to_recordset($2::jsonb) AS x(branch text,product text,name text,barcode text,unit text,balance text,reserved text,attributes jsonb)`,
         [message.id, JSON.stringify(message.rows)],
       );
       await db.query(
@@ -269,6 +278,7 @@ export async function readWinthorStock(
   query = "",
   branch = "",
   requestedPage = 1,
+  filters: { stock?: string; situation?: string } = {},
 ) {
   const connector =
     (
@@ -295,19 +305,74 @@ export async function readWinthorStock(
       )
     ).rows[0] ?? null;
   if (!snapshot)
-    return { connector, snapshot, rows: [], total: 0, page: 1, pages: 1 };
+    return {
+      connector,
+      snapshot,
+      rows: [],
+      total: 0,
+      page: 1,
+      pages: 1,
+      summary: null,
+      visibleProducts: 0,
+    };
   const search = query.replace(/[\\%_]/g, "\\$&");
   const values = [snapshot.id, `%${search}%`, branch];
+  const scope =
+    "import_id=$1 AND (name ILIKE $2 OR barcode ILIKE $2 OR product_code ILIKE $2 OR replace(attributes->>'ncm','.','') ILIKE replace($2,'.','') OR attributes->>'reference' ILIKE $2 OR attributes->>'brand' ILIKE $2 OR attributes->>'department' ILIKE $2 OR attributes->>'supplier' ILIKE $2) AND ($3='' OR branch_code=$3)";
+  const discontinued =
+    "upper(coalesce(attributes->>'observation','')) IN ('FL','FORA DE LINHA')";
+  const blocked =
+    "(upper(coalesce(attributes->>'blockedFlag','')) IN ('S','SIM') OR (attributes->>'blockedQuantity')::numeric>0)";
+  const excluded = "nullif(attributes->>'excludedAt','') IS NOT NULL";
+  const stockFilters: Record<string, string> = {
+    positive: "balance>0",
+    zero: "balance=0",
+    negative: "balance<0",
+    unknown: "balance IS NULL",
+  };
+  const situationFilters: Record<string, string> = {
+    discontinued,
+    blocked,
+    excluded,
+  };
   const where =
-    "import_id=$1 AND (name ILIKE $2 OR barcode ILIKE $2 OR product_code ILIKE $2) AND ($3='' OR branch_code=$3)";
-  const total = Number(
-    (
-      await db.query<{ total: string }>(
-        `SELECT count(*) AS total FROM pitterpan_winthor_stock WHERE ${where}`,
-        values,
-      )
-    ).rows[0].total,
-  );
+    scope +
+    (stockFilters[filters.stock ?? ""]
+      ? ` AND (${stockFilters[filters.stock!]})`
+      : "") +
+    (situationFilters[filters.situation ?? ""]
+      ? ` AND (${situationFilters[filters.situation!]})`
+      : "");
+  const summary = (
+    await db.query<{
+      positions: number;
+      products: number;
+      positive: number;
+      zero: number;
+      negative: number;
+      unknown: number;
+      discontinued: number;
+      blocked: number;
+      excluded: number;
+      with_ncm: number;
+    }>(
+      `SELECT count(*)::int positions,count(DISTINCT product_code)::int products,
+      count(*) FILTER(WHERE balance>0)::int positive,count(*) FILTER(WHERE balance=0)::int zero,
+      count(*) FILTER(WHERE balance<0)::int negative,count(*) FILTER(WHERE balance IS NULL)::int unknown,
+      count(*) FILTER(WHERE ${discontinued})::int discontinued,count(*) FILTER(WHERE ${blocked})::int blocked,
+      count(*) FILTER(WHERE ${excluded})::int excluded,count(*) FILTER(WHERE nullif(attributes->>'ncm','') IS NOT NULL)::int with_ncm
+    FROM pitterpan_winthor_stock WHERE ${scope}`,
+      values,
+    )
+  ).rows[0];
+  const totals = (
+    await db.query<{ total: string; products: string }>(
+      `SELECT count(*) AS total,count(DISTINCT product_code) AS products FROM pitterpan_winthor_stock WHERE ${where}`,
+      values,
+    )
+  ).rows[0];
+  const total = Number(totals.total),
+    visibleProducts = Number(totals.products);
   const pages = Math.max(1, Math.ceil(total / 8)),
     page = Math.min(pages, Math.max(1, Math.trunc(requestedPage) || 1));
   const rows = (
@@ -319,10 +384,81 @@ export async function readWinthorStock(
       unit: string;
       balance: string | null;
       reserved: string | null;
+      attributes: ProductAttributes;
     }>(
-      `SELECT branch_code,product_code,name,barcode,unit,balance::text,reserved::text FROM pitterpan_winthor_stock WHERE ${where} ORDER BY name,product_code,branch_code LIMIT 8 OFFSET $4`,
+      `SELECT branch_code,product_code,name,barcode,unit,balance::text,reserved::text,attributes FROM pitterpan_winthor_stock WHERE ${where} ORDER BY name,product_code,branch_code LIMIT 8 OFFSET $4`,
       [...values, (page - 1) * 8],
     )
   ).rows;
-  return { connector, snapshot, rows, total, page, pages };
+  const codes = [...new Set(rows.map((row) => row.product_code))];
+  const [photos, positions] = await Promise.all([
+    productPhotos(db, codes),
+    db.query<{
+      product_code: string;
+      branch_code: string;
+      balance: string | null;
+      reserved: string | null;
+    }>(
+      "SELECT product_code,branch_code,balance::text,reserved::text FROM pitterpan_winthor_stock WHERE import_id=$1 AND product_code=ANY($2::text[]) ORDER BY branch_code",
+      [snapshot.id, codes],
+    ),
+  ]);
+  return {
+    connector,
+    snapshot,
+    rows: rows.map((row) => ({
+      ...row,
+      photo: photos.get(row.product_code) ?? {
+        src: null,
+        status: "missing" as const,
+      },
+      positions: positions.rows.filter(
+        (p) => p.product_code === row.product_code,
+      ),
+    })),
+    total,
+    page,
+    pages,
+    summary,
+    visibleProducts,
+  };
+}
+
+/** Operator confirmed CODPROD = Shopify SKU. Duplicate SKUs never select a photo. */
+export async function productPhotos(db: SqlClient, codes: string[]) {
+  const result = new Map<
+    string,
+    { src: string | null; status: "matched" | "ambiguous" | "missing" }
+  >();
+  if (!codes.length) return result;
+  const tables = (
+    await db.query<{ items: string | null; state: string | null }>(
+      "SELECT to_regclass('catalog_items')::text items,to_regclass('catalog_state')::text state",
+    )
+  ).rows[0];
+  if (!tables?.items || !tables.state) return result;
+  const matches = await db.query<{
+    sku: string;
+    n: number;
+    variant: string;
+    image: string | null;
+    updated: string;
+  }>(
+    `SELECT c.sku,count(*)::int n,min(c.variant_id) variant,min(c.image_url) image,min(c.updated_at) updated
+     FROM catalog_items c JOIN catalog_state s ON s.active_import=c.import_id WHERE s.singleton AND c.sku=ANY($1::text[]) AND c.sku<>'' GROUP BY c.sku`,
+    [codes],
+  );
+  for (const match of matches.rows) {
+    if (match.n !== 1)
+      result.set(match.sku, { src: null, status: "ambiguous" });
+    else if (
+      shopifyImageUrl(match.image) &&
+      /^[1-9]\d{0,24}$/.test(match.variant)
+    )
+      result.set(match.sku, {
+        src: shopifyImageUrl(match.image)!,
+        status: "matched",
+      });
+  }
+  return result;
 }
