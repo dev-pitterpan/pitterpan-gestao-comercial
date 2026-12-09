@@ -172,7 +172,7 @@
   --module-soft: #f3efff;
 }
 .erp-nav-section[data-module="logistics"] {
-  --module-color: #b96509;
+  --module-color: #99530a;
   --module-soft: #fff5e8;
 }
 .erp-nav-section[data-module="catalog"] {
@@ -405,7 +405,7 @@
 .erp-suite .admin-routine-identifier {
   border: 0;
   background: #eff6ff;
-  color: #6366a8;
+  color: #2563eb;
   padding: 5px 7px;
 }
 .erp-suite .erp-query-toolbar.workspace-header-query {
@@ -1269,7 +1269,7 @@
   background: #f6f8fb;
 }
 @media (max-width: 760px) {
-  .erp-suite .bento-board > *,
+  .erp-suite .bento-board > .bento-tile,
   .erp-suite .erp-bento-grid > .admin-panel {
     grid-column: 1/-1 !important;
     grid-row: auto !important;

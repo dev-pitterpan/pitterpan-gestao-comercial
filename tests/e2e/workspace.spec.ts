@@ -692,7 +692,11 @@ test("módulos claros mostram cada rotina e abrem o destino preservando o perío
 }, info) => {
   await page.goto(
     "/gestor/vendas/atendimento/?start=2026-11-01&end=2026-11-30",
+    { waitUntil: "domcontentloaded" },
   );
+  await expect(
+    page.getByRole("heading", { name: "Pedidos", exact: true }),
+  ).toBeVisible();
   const mobile = page.viewportSize()!.width <= 980;
   if (mobile)
     await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
@@ -729,6 +733,7 @@ test("módulos claros mostram cada rotina e abrem o destino preservando o perío
   await expect(page).toHaveURL(/vendas\/reembolsos/);
   await expect(page).toHaveURL(/start=2026-11-01/);
   await expect(page).toHaveURL(/end=2026-11-30/);
+  await expect(page.locator(".workspace-header-code")).toHaveText("2005");
   if (mobile)
     await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
   await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);

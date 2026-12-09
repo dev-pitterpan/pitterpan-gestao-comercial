@@ -116,7 +116,7 @@ A evolução financeira usa ECharts com renderizador SVG e alternância entre li
 ## 3. Acesso e responsabilidades
 
 - **Admin** pode acessar os módulos de operação, gerenciar Equipe e Configurações.
-- **Gestor e Gerente de Compras** compartilham as permissões operacionais. Incluem vendas, análises, agenda e sincronização de catálogo. Os atalhos de administração são exclusivos do Admin.
+- **Gestor e Gerente de Compras** compartilham as permissões operacionais. Incluem vendas, financeiro, clientes, entregas, análises, agenda e consultas de catálogo e estoque. Sincronizações e demais ferramentas de administração são exclusivas do Admin.
 - **Atendimento** tem acesso às telas liberadas para seu perfil, sem acesso aos indicadores financeiros e módulos WinThor. A proteção é validada nas rotas e no servidor.
 - Os eventos de equipe e configuração registram ação, responsável e horário no banco. Esses registros ficam restritos aos fluxos administrativos; a antiga tela de versões foi removida. Credenciais não fazem parte dos registros de atividade.
 

@@ -147,7 +147,7 @@ export function ErpNavigation({
   const navigationQuery = params.toString();
   const navigation = useRef<HTMLElement>(null);
   const [opened, setOpened] = useState(active);
-  useEffect(() => setOpened(active), [active, pathname, navigationQuery]);
+  useEffect(() => setOpened(active), [active, pathname]);
   const results = query.trim() ? searchRoutines(modules, query) : null;
   useEffect(() => {
     const tree = navigation.current;
@@ -179,7 +179,14 @@ export function ErpNavigation({
         aria-label={`Rotina ${item.code}: ${item.label}`}
         title={`Rotina ${item.code} · ${item.label}`}
         prefetch={false}
-        onClick={close}
+        onClick={() => {
+          setOpened(
+            modules.find((module) =>
+              module.items.some((routine) => routine.code === item.code),
+            )?.id || active,
+          );
+          close();
+        }}
       >
         <Icon size={16} strokeWidth={1.7} />
         <span>
@@ -216,6 +223,11 @@ export function ErpNavigation({
           onKeyDown={(e) => {
             if (e.key === "Enter" && results?.length === 1) {
               e.preventDefault();
+              setOpened(
+                modules.find((module) =>
+                  module.items.some((item) => item.code === results[0].code),
+                )?.id || active,
+              );
               router.push(routineHref(results[0], params));
               close();
             }

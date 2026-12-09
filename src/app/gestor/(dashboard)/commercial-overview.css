@@ -26,13 +26,10 @@
 }
 
 .admin-app.workspace-shell .overview-performance .bento-board {
-  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 
 .admin-app.workspace-shell .overview-performance .bento-tile {
-  grid-column: auto !important;
-  grid-row: auto;
   padding: clamp(16px, 3cqi, 24px);
   box-shadow: 0 2px 10px #102c4408;
 }
@@ -100,12 +97,6 @@
 
 .overview-performance .bento-calendar button {
   min-height: 30px;
-}
-
-@container (min-width: 790px) {
-  .admin-app.workspace-shell .overview-performance .bento-board {
-    grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr);
-  }
 }
 
 .admin-app.workspace-shell
