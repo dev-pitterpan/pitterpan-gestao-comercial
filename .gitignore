@@ -11,7 +11,7 @@ src/app/.well-known/
 public/vendor/maplibre/
 playwright-report/
 test-results/
-tests/e2e/.session.json
+tests/e2e/.session*.json
 public/integrations/winthor/
 connectors/winthor/config.json
 connectors/winthor/segredos.json

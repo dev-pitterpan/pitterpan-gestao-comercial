@@ -1,3 +1,4 @@
+import AdministrationLink from "./AdministrationLink";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -170,10 +171,10 @@ export default function PrioritiesOverview({
                   ? "A sincronização tem mais de 24 horas. Confira os dados antes de organizar o atendimento."
                   : "Ainda não há confirmação de sincronização completa. A fila pode estar incompleta."}
           </p>
-          <Link href="/gestor/sincronizacoes/">
+          <AdministrationLink>
             Conferir integração
             <ArrowRight size={13} />
-          </Link>
+          </AdministrationLink>
         </div>
       )}
       <section
@@ -353,10 +354,10 @@ export default function PrioritiesOverview({
                 <ArrowRight size={14} />
               </Link>
             ) : (
-              <Link href="/gestor/sincronizacoes/">
+              <AdministrationLink>
                 Conferir sincronização
                 <ArrowRight size={14} />
-              </Link>
+              </AdministrationLink>
             )}
           </div>
         )}

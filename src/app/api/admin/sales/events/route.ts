@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { start } from "workflow/api";
 import { apiSession, sameOrigin } from "@shared/server/auth/session";
-import { operationalRoles } from "@shared/server/auth/crypto";
 import { readJsonBody } from "@shared/server/http/body";
 import { database } from "@shared/server/database/client";
 import { salesConfig, salesReady } from "@shared/server/sales/config";
@@ -14,7 +13,7 @@ const bodySchema = z.object({
 });
 
 export async function GET() {
-  const auth = await apiSession(operationalRoles);
+  const auth = await apiSession(["admin"]);
   if (auth.error) return auth.error;
   if (!salesReady())
     return Response.json(
@@ -46,7 +45,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await apiSession(operationalRoles);
+  const auth = await apiSession(["admin"]);
   if (auth.error) return auth.error;
   if (!sameOrigin(request))
     return Response.json(

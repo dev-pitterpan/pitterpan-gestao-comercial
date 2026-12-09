@@ -155,13 +155,30 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
       }),
     ),
   ).toBeVisible();
+  const hadSnapshot =
+    (await page
+      .getByRole("heading", { name: "Posições de estoque", exact: true })
+      .count()) > 0;
+  await expect(
+    page.getByRole("button", {
+      name: /Gerar chave do computador|Substituir chave do computador/,
+    }),
+  ).toHaveCount(0);
+  await page.goto("/gestor/administracao/winthor/");
+  await expect(
+    page.getByRole("heading", { name: "Integração WinThor", exact: true }),
+  ).toBeVisible();
   const setup = page.locator("details").filter({
-    has: page.getByText("Configuração da conexão", { exact: true }),
+    has: page.getByText("Chave e configuração do computador", {
+      exact: true,
+    }),
   });
   if (
     !(await setup.evaluate((element) => (element as HTMLDetailsElement).open))
   )
-    await page.getByText("Configuração da conexão", { exact: true }).click();
+    await page
+      .getByText("Chave e configuração do computador", { exact: true })
+      .click();
   await page.route(
     "https://cdn.shopify.com/test-product.png**",
     async (route) => {
@@ -176,10 +193,6 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
       });
     },
   );
-  const hadSnapshot =
-    (await page
-      .getByRole("heading", { name: "Posições de estoque", exact: true })
-      .count()) > 0;
   await expect(
     page.getByRole("link", { name: "Baixar conector Windows" }),
   ).toHaveAttribute("href", "/integrations/winthor/conector-winthor.zip");
@@ -224,7 +237,7 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     ).status(),
   ).toBe(200);
   expect((await send({ action: "finish", id })).status()).toBe(409);
-  await page.reload();
+  await page.goto("/gestor/winthor/estoque-por-loja/");
   await expect(
     page.getByRole("heading", {
       name: hadSnapshot
@@ -352,6 +365,10 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     ),
   ).toBe(true);
   await page.getByRole("button", { name: /^Cadastro\b/ }).click();
+  await page.screenshot({
+    path: info.outputPath("winthor-filtros.png"),
+    fullPage: false,
+  });
   await page.getByRole("radio", { name: "Fora de linha", exact: true }).click();
   await expect(page).toHaveURL(/situation=discontinued/);
   await expect(
@@ -376,4 +393,163 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     path: info.outputPath("winthor-estoque.png"),
     fullPage: true,
   });
+});
+
+test("manutenção fica restrita ao administrador e perfis operacionais preservam suas consultas", async ({
+  browser,
+}) => {
+  for (const role of ["gestor", "gerente_compras", "atendimento"]) {
+    const context = await browser.newContext({
+      baseURL: "http://127.0.0.1:3211",
+    });
+    try {
+      await context.addCookies([
+        JSON.parse(
+          await readFile(
+            new URL(`.session-${role}.json`, import.meta.url),
+            "utf8",
+          ),
+        ),
+      ]);
+      const page = await context.newPage();
+      await page.goto("/gestor/");
+      await expect(
+        page.getByRole("heading", { name: "Visão geral", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("button", {
+          name: "Admin",
+          exact: true,
+          includeHidden: true,
+        }),
+      ).toHaveCount(0);
+      await expect(
+        page.locator('a[href="/gestor/sincronizacoes/"]'),
+      ).toHaveCount(0);
+      for (const route of [
+        "/gestor/sincronizacoes/",
+        "/gestor/administracao/winthor/",
+        "/gestor/catalogos/imagens/",
+      ]) {
+        await page.goto(route);
+        await expect(page).toHaveURL(/\/gestor\/$/);
+      }
+      for (const route of ["/api/admin/sync/", "/api/admin/sales/events/"]) {
+        expect(
+          (await context.request.get(`http://127.0.0.1:3211${route}`)).status(),
+        ).toBe(403);
+      }
+      for (const route of [
+        "/api/admin/sync/",
+        "/api/admin/sales/events/",
+        "/api/admin/sales/",
+        "/api/admin/sales/transactions/",
+        "/api/admin/winthor/connectors/",
+      ]) {
+        expect(
+          (
+            await context.request.post(`http://127.0.0.1:3211${route}`, {
+              data: {},
+            })
+          ).status(),
+        ).toBe(403);
+      }
+      if (role !== "atendimento") {
+        await page.goto("/gestor/winthor/estoque-por-loja/");
+        await expect(
+          page.getByRole("heading", { name: "Estoque por loja", exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole("button", { name: /Gerar chave|Substituir chave/ }),
+        ).toHaveCount(0);
+        expect(
+          (
+            await context.request.get(
+              "http://127.0.0.1:3211/api/admin/sales/transactions/?start=2026-11-01&end=2026-11-30",
+            )
+          ).status(),
+        ).toBe(200);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+});
+
+test("administração reúne integrações e visual ERP mantém a paleta no sistema", async ({
+  page,
+}, info) => {
+  await page.route("https://cdn.shopify.com/test-product.png**", (route) =>
+    route.fulfill({ status: 404 }),
+  );
+  await page.goto("/gestor/administracao/winthor/");
+  await expect(
+    page.getByRole("heading", { name: "Integração WinThor", exact: true }),
+  ).toBeVisible();
+  const mobile = page.viewportSize()!.width <= 980;
+  if (mobile)
+    await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
+  const menu = page.locator("#workspace-routines");
+  await expect(
+    menu.getByRole("link", {
+      name: "Rotina 7001: Sincronizações",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    menu.getByRole("link", {
+      name: "Rotina 3005: Imagens do catálogo",
+      exact: true,
+    }),
+  ).toBeVisible();
+  if (mobile)
+    await page
+      .getByRole("button", { name: "Fechar menu", exact: true })
+      .click();
+  expect(
+    await page
+      .locator(".workspace-shell")
+      .evaluate((el) =>
+        getComputedStyle(el).getPropertyValue("--brand-blue").trim(),
+      ),
+  ).toBe("#214bc4");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
+  expect(
+    (await page.locator(".erp-integration-banner > div").boundingBox())!.width,
+  ).toBeGreaterThan(200);
+  await page.screenshot({
+    path: info.outputPath("administracao-winthor.png"),
+    fullPage: true,
+  });
+  for (const [route, title, file] of [
+    ["/gestor/", "Visão geral", "inicio-erp.png"],
+    ["/gestor/produtos/", "Produtos", "produtos-erp.png"],
+  ]) {
+    await page.goto(route);
+    await expect(
+      page.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      ),
+    ).toBe(true);
+    if (route === "/gestor/produtos/") {
+      const photo = page.locator(".admin-product-name img").first();
+      await expect(photo).toHaveAttribute(
+        "src",
+        "/assets/images/brand/product-placeholder.svg",
+      );
+      await expect
+        .poll(() =>
+          photo.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+        )
+        .toBeGreaterThan(0);
+    }
+    await page.screenshot({ path: info.outputPath(file), fullPage: false });
+  }
 });

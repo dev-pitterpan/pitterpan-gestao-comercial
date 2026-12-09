@@ -13,7 +13,7 @@ import {
   Pagination,
 } from "@shared/components/admin/Primitives";
 import MovementFilters from "@shared/components/admin/MovementFilters";
-import RefreshMovements from "@shared/components/admin/RefreshMovements";
+import AdministrationLink from "@shared/components/admin/AdministrationLink";
 import styles from "@shared/components/admin/DataWorkspace.module.css";
 
 const path = "/gestor/vendas/movimentacoes/";
@@ -89,7 +89,9 @@ export default async function MovementsPage({
                 `${data.coverage.mismatches} pedidos têm diferenças entre seus valores acumulados e as transações importadas; confira a origem antes do fechamento. `}
               Última conferência: {dateTime(data.coverage.last_checked)}. O
               processamento continua na sincronização de pedidos.
-              {Number(data.coverage.unverified) > 0 && <RefreshMovements />}
+              {Number(data.coverage.unverified) > 0 && (
+                <AdministrationLink>Administrar conferência</AdministrationLink>
+              )}
             </div>
             {data.totals.map((row) => (
               <section className={styles.panel} key={row.currency}>

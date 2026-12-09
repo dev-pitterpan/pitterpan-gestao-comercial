@@ -18,7 +18,6 @@ import {
   type ProductAttributes,
 } from "../../../server/winthor/contract";
 import type { readWinthorStock } from "../../../server/winthor/repository";
-import WinthorConnector from "../WinthorConnector";
 import { cardImage } from "../../../lib/catalog/image";
 import styles from "./stock.module.css";
 type Row = Awaited<ReturnType<typeof readWinthorStock>>["rows"][number];
@@ -138,25 +137,6 @@ export function Flags({
     </span>
   );
 }
-export function ConnectionPanel({ active }: { active: boolean }) {
-  const [open, setOpen] = useState(!active);
-  return (
-    <details
-      className={styles.connection}
-      open={open}
-      onToggle={(e) => setOpen(e.currentTarget.open)}
-    >
-      <summary>
-        <span>
-          <Layers size={16} />
-          Configuração da conexão
-        </span>
-        <small>Administração do conector</small>
-      </summary>
-      <WinthorConnector active={active} />
-    </details>
-  );
-}
 function FiscalCode({ value }: { value: string | null | undefined }) {
   return (
     <>
@@ -203,7 +183,18 @@ export default function StockTable({
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={`${row.branch_code}:${row.product_code}`}>
+              <tr
+                key={`${row.branch_code}:${row.product_code}`}
+                data-restriction={
+                  productFlags(row.attributes).blocked
+                    ? "blocked"
+                    : productFlags(row.attributes).discontinued
+                      ? "discontinued"
+                      : productFlags(row.attributes).excluded
+                        ? "excluded"
+                        : undefined
+                }
+              >
                 <td>
                   <button
                     className={styles.productButton}

@@ -155,6 +155,8 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
         "/gestor/produtos/qualidade/",
         "/gestor/winthor/estoque-por-loja/",
         "/gestor/clientes/",
+        "/gestor/administracao/winthor/",
+        "/gestor/sincronizacoes/",
         "/gestor/mapa/",
         "/gestor/natal/",
       ]) {
@@ -182,6 +184,8 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
             "/gestor/produtos/": "3001",
             "/gestor/produtos/qualidade/": "3007",
             "/gestor/winthor/estoque-por-loja/": "4002",
+            "/gestor/administracao/winthor/": "7004",
+            "/gestor/sincronizacoes/": "7001",
             "/gestor/clientes/": "2006",
             "/gestor/mapa/": "2007",
           }[path];

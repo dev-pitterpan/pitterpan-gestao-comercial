@@ -23,9 +23,7 @@ import {
 import StockFilters, {
   StockRefresh,
 } from "@shared/components/admin/winthor/StockFilters";
-import StockTable, {
-  ConnectionPanel,
-} from "@shared/components/admin/winthor/StockTable";
+import StockTable from "@shared/components/admin/winthor/StockTable";
 import styles from "@shared/components/admin/winthor/stock.module.css";
 const path = "/gestor/winthor/estoque-por-loja/";
 const count = (value: number) => new Intl.NumberFormat("pt-BR").format(value);
@@ -34,8 +32,8 @@ export default async function WinthorStockPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const session = await requireSession(["admin", "gestor"]),
-    params = await searchParams;
+  const session = await requireSession(["admin", "gestor"]);
+  const params = await searchParams;
   const value = (key: string) =>
     typeof params[key] === "string" ? params[key].slice(0, 120) : "";
   const q = value("q"),
@@ -109,8 +107,8 @@ export default async function WinthorStockPage({
             <PackageOpen size={34} />
             <h2>Aguardando a primeira leitura do WinThor</h2>
             <p>
-              Configure o conector no computador para consultar os produtos e os
-              saldos reais de cada filial.
+              A equipe administradora prepara a integração. Os produtos e saldos
+              aparecem aqui após a primeira leitura completa.
             </p>
           </section>
         ) : (
@@ -165,6 +163,7 @@ export default async function WinthorStockPage({
                   situation: situation === "discontinued" ? "" : "discontinued",
                 })}
                 className={styles.metric}
+                data-active={situation === "discontinued"}
                 data-tone="warm"
               >
                 <Tag size={20} />
@@ -185,6 +184,7 @@ export default async function WinthorStockPage({
                   situation: situation === "blocked" ? "" : "blocked",
                 })}
                 className={styles.metric}
+                data-active={situation === "blocked"}
                 data-tone="danger"
               >
                 <LockKeyhole size={20} />
@@ -203,24 +203,21 @@ export default async function WinthorStockPage({
                 </small>
               </Link>
             </div>
-            {(!snapshot.connector_version ||
-              /^1\.0\./.test(snapshot.connector_version)) && (
-              <div className={styles.notice}>
-                <Database size={17} />
-                <p>
-                  <strong>Complete a ficha dos produtos.</strong> Fotos
-                  disponíveis já são vinculadas pelo SKU do catálogo. NCM, marca
-                  e situações cadastrais serão consultados após atualizar os
-                  dois arquivos do conector para a versão 1.1.0.{" "}
-                  <a
-                    href="/integrations/winthor/conector-winthor.zip?v=1.1.0"
-                    download
-                  >
-                    Baixar atualização
-                  </a>
-                </p>
-              </div>
-            )}
+            {session.role === "admin" &&
+              (!snapshot.connector_version ||
+                /^1\.0\./.test(snapshot.connector_version)) && (
+                <div className={styles.notice}>
+                  <Database size={17} />
+                  <p>
+                    <strong>Cadastro complementar pendente.</strong> Confira a
+                    versão do conector em{" "}
+                    <Link href="/gestor/administracao/winthor/">
+                      Administração · Integração WinThor
+                    </Link>
+                    .
+                  </p>
+                </div>
+              )}
             {(snapshot.missing_descriptions > 0 ||
               snapshot.missing_balances > 0) && (
               <div className={styles.notice} data-tone="warning">
@@ -280,6 +277,7 @@ export default async function WinthorStockPage({
                     key={key}
                     href={href({ stock: key })}
                     aria-current={stock === key ? "page" : undefined}
+                    data-state={key || "all"}
                   >
                     {label}
                     <b>{count(total ?? 0)}</b>
@@ -349,20 +347,25 @@ export default async function WinthorStockPage({
               <p>
                 Cadastro e saldos da última leitura completa do Oracle,
                 observada em {dateTime(String(snapshot.observed_at))}. Saldo
-                gerencial: PCEST.QTESTGER; reservado: QTRESERV; quantidade
-                bloqueada: QTBLOQUEADA, quando disponíveis. Não calcula estoque
-                disponível para venda. Fora de linha e bloqueios são exibidos
-                quando informados pelos campos consultados, sem ocultar
-                produtos. Fotos do catálogo digital são vinculadas somente por
-                SKU único exatamente igual ao código WinThor, conforme
-                correspondência confirmada. Valores e campos ausentes permanecem
-                identificados.
+                gerencial, reserva e bloqueios são apresentados conforme
+                informados pela origem. Não calcula estoque disponível para
+                venda. Fora de linha e bloqueios são exibidos quando informados
+                pelos campos consultados, sem ocultar produtos. Fotos do
+                catálogo digital são vinculadas somente por SKU único exatamente
+                igual ao código WinThor, conforme correspondência confirmada.
+                Valores e campos ausentes permanecem identificados.
               </p>
             </details>
           </>
         )}
         {session.role === "admin" && (
-          <ConnectionPanel active={!!connector?.active} />
+          <Link
+            className={styles.adminLink}
+            href="/gestor/administracao/winthor/"
+          >
+            <ShieldCheck size={15} /> Administração da integração{" "}
+            <ArrowRight size={14} />
+          </Link>
         )}
       </div>
     </>

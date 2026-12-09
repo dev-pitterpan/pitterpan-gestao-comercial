@@ -280,30 +280,7 @@ export async function readWinthorStock(
   requestedPage = 1,
   filters: { stock?: string; situation?: string } = {},
 ) {
-  const connector =
-    (
-      await db.query<{
-        id: string;
-        name: string;
-        active: boolean;
-        last_seen_at: string | null;
-        health: string;
-      }>(
-        "SELECT id,name,active,last_seen_at,health FROM pitterpan_winthor_connectors ORDER BY created_at DESC LIMIT 1",
-      )
-    ).rows[0] ?? null;
-  const snapshot =
-    (
-      await db.query<
-        Import & {
-          completed_at: string;
-          missing_descriptions: number;
-          missing_balances: number;
-        }
-      >(
-        "SELECT i.*, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.name='') AS missing_descriptions, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.balance IS NULL) AS missing_balances FROM pitterpan_winthor_state s JOIN pitterpan_winthor_imports i ON i.id=s.active_import WHERE s.singleton",
-      )
-    ).rows[0] ?? null;
+  const { connector, snapshot } = await readWinthorConnection(db);
   if (!snapshot)
     return {
       connector,
@@ -461,4 +438,33 @@ export async function productPhotos(db: SqlClient, codes: string[]) {
       });
   }
   return result;
+}
+
+/** Local integration state only; never connects to Oracle. */
+export async function readWinthorConnection(db: SqlClient) {
+  const connector =
+    (
+      await db.query<{
+        id: string;
+        name: string;
+        active: boolean;
+        last_seen_at: string | null;
+        health: string;
+      }>(
+        "SELECT id,name,active,last_seen_at,health FROM pitterpan_winthor_connectors ORDER BY created_at DESC LIMIT 1",
+      )
+    ).rows[0] ?? null;
+  const snapshot =
+    (
+      await db.query<
+        Import & {
+          completed_at: string;
+          missing_descriptions: number;
+          missing_balances: number;
+        }
+      >(
+        "SELECT i.*, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.name='') AS missing_descriptions, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.balance IS NULL) AS missing_balances FROM pitterpan_winthor_state s JOIN pitterpan_winthor_imports i ON i.id=s.active_import WHERE s.singleton",
+      )
+    ).rows[0] ?? null;
+  return { connector, snapshot };
 }

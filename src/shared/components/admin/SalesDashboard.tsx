@@ -1,4 +1,5 @@
 "use client";
+import AdministrationLink from "./AdministrationLink";
 import WorkspaceQueryControls from "./WorkspaceQueryControls";
 import { PageHeading } from "./Primitives";
 import SalesFilterPanel from "./SalesFilterPanel";
@@ -24,7 +25,6 @@ import {
   TriangleAlert,
   Clock3,
   Package,
-  RefreshCw,
   RotateCcw,
   ShoppingCart,
 } from "lucide-react";
@@ -131,10 +131,7 @@ export default function SalesDashboard({
   const [days, setDays] = useState(initialDays),
     [data, setData] = useState<Data | null>(null),
     [error, setError] = useState(""),
-    [loading, setLoading] = useState(true),
-    [syncing, setSyncing] = useState(false),
-    [message, setMessage] = useState("");
-  const [revision, setRevision] = useState(0);
+    [loading, setLoading] = useState(true);
   const entryPositioned = useRef(false);
   useEffect(() => {
     if (entryPositioned.current) return;
@@ -294,7 +291,7 @@ export default function SalesDashboard({
       controller.abort();
       clearInterval(timer);
     };
-  }, [load, revision, productsOnly]);
+  }, [load, productsOnly]);
   async function changePage(target: number) {
     if (
       loading ||
@@ -366,31 +363,6 @@ export default function SalesDashboard({
       }
     }
   }
-  async function sync() {
-    setSyncing(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/admin/sales/", { method: "POST" });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(
-          result.error || "Já existe uma atualização em andamento.",
-        );
-      setMessage(
-        result.more
-          ? "Etapa concluída. Há mais pedidos ou eventos; clique novamente para continuar, ou deixe o agendamento processar."
-          : "Atualização concluída.",
-      );
-      resetList();
-      setRevision((n) => n + 1);
-    } catch (err) {
-      setMessage(
-        err instanceof Error ? err.message : "Não foi possível atualizar.",
-      );
-    } finally {
-      setSyncing(false);
-    }
-  }
   const operations = data ? (
     <SalesOperations
       queue={initialOperations}
@@ -402,7 +374,6 @@ export default function SalesDashboard({
         fulfillment: filters.fulfillment || "all",
         delivery: filters.delivery || "all",
         category: filters.category,
-        revision: String(revision),
         snapshot: data.state?.completed_at || "",
         webhook: data.state?.last_webhook_at || "",
         cursor: data.cursor,
@@ -481,16 +452,9 @@ export default function SalesDashboard({
               />
             </div>
             {showSummary && (
-              <button
-                type="button"
-                className="admin-button"
-                onClick={sync}
-                title="Processar a próxima etapa de importação dos pedidos"
-                disabled={syncing}
-              >
-                <RefreshCw size={16} className={syncing ? "sales-spin" : ""} />
-                {syncing ? "Sincronizando…" : "Atualizar pedidos"}
-              </button>
+              <AdministrationLink className="admin-button">
+                Administrar sincronização
+              </AdministrationLink>
             )}
           </div>
         }
@@ -522,11 +486,6 @@ export default function SalesDashboard({
           {error}
           {data &&
             " Os últimos dados carregados continuam abaixo e podem estar desatualizados."}
-        </p>
-      )}
-      {message && (
-        <p className="admin-inline-note" role="status">
-          {message}
         </p>
       )}
       {productsOnly && <SoldProductsHistory filters={filters} days={days} />}

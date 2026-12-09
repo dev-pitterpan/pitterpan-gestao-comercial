@@ -43,7 +43,7 @@ export default async function IntegrationHealth() {
             >
               <small>Eventos que precisam de revisão</small>
               <strong>{data.queue.failed}</strong>
-              <small>Consulte e reprocese as exceções em Pedidos.</small>
+              <small>Consulte e reprocese as exceções nesta página.</small>
             </div>
             <div className={styles.card}>
               <small>Pedidos com transações a conferir</small>

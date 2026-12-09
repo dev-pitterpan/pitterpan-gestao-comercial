@@ -98,3 +98,32 @@ test("navegação entre catálogo e gestão preserva a classe Geist e estados ex
     "geist_variable accessibility-mode",
   );
 });
+
+test("administração concentra manutenção sem remover consultas dos gestores nem renumerar rotinas", () => {
+  const admin = visibleWorkspaces("admin");
+  const system = admin.find((m) => m.id === "system")!;
+  assert.deepEqual(
+    new Set(system.items.map((i) => i.code)),
+    new Set(["3005", "7001", "7002", "7003", "7004"]),
+  );
+  assert.ok(system.items.every((i) => i.access === "admin"));
+  for (const role of ["gestor", "gerente_compras", "atendimento"] as const)
+    assert.equal(
+      visibleWorkspaces(role).some((m) => m.id === "system"),
+      false,
+    );
+  for (const role of ["gestor", "gerente_compras"] as const)
+    assert.ok(
+      searchRoutines(visibleWorkspaces(role), "4002").some(
+        (i) => i.href === "/gestor/winthor/estoque-por-loja/",
+      ),
+    );
+  assert.equal(
+    workspaceForRoute(
+      admin,
+      "/gestor/catalogos/imagens/",
+      new URLSearchParams(),
+    ).id,
+    "system",
+  );
+});
