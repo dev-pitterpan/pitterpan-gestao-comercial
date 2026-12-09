@@ -351,13 +351,13 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Cadastro", exact: true }).click();
+  await page.getByRole("button", { name: /^Cadastro\b/ }).click();
   await page.getByRole("radio", { name: "Fora de linha", exact: true }).click();
   await expect(page).toHaveURL(/situation=discontinued/);
   await expect(
     page.getByRole("table").getByText("Fora de linha", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Cadastro", exact: true }).click();
+  await page.getByRole("button", { name: /^Cadastro\b/ }).click();
   await expect(
     page.getByRole("radio", { name: "Fora de linha", exact: true }),
   ).toBeChecked();

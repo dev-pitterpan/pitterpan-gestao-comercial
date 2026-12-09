@@ -635,8 +635,10 @@
   color: #023661;
   margin: 8px 0 11px;
   overflow-wrap: anywhere;
-  max-height: 90px;
-  overflow: auto;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .close {
   border: 1px solid #e0e7ef;
