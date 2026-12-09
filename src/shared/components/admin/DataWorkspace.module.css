@@ -116,6 +116,10 @@
   color: var(--brand-blue, #023661);
   font-size: 12px;
 }
+.stockQuantity {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 .table td a {
   color: var(--brand-blue, #023661);
   font-weight: 600;

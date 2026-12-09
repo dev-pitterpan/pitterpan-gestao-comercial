@@ -1,6 +1,9 @@
 import { z } from "zod";
 const code = z.string().regex(/^[A-Za-z0-9._-]{1,40}$/);
-const quantity = z.string().regex(/^-?\d{1,15}(?:\.\d{1,6})?$/);
+const quantity = z
+  .string()
+  .regex(/^-?(?:0|[1-9]\d{0,125})(?:\.\d{1,130})?$/)
+  .nullable();
 export const stockRow = z
   .object({
     branch: code,
@@ -9,7 +12,7 @@ export const stockRow = z
     barcode: z.string().max(80).default(""),
     unit: z.string().max(20).default(""),
     balance: quantity,
-    reserved: quantity.nullable(),
+    reserved: quantity,
   })
   .strict();
 export const stockMessage = z.discriminatedUnion("action", [

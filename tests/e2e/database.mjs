@@ -22,6 +22,15 @@ await db.exec(
     "utf8",
   ),
 );
+await db.exec(
+  await readFile(
+    new URL(
+      "../../src/shared/server/database/migrations/2026-12-09-winthor-exact-quantities.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 await db.exec(`INSERT INTO pitterpan_suppliers(id,code,name)
   SELECT md5(('supplier'||n)::text)::uuid,'SUP-'||n,'Fornecedor teste '||lpad(n::text,3,'0') FROM generate_series(1,26) n;`);
 const store = "fixture.myshopify.com",

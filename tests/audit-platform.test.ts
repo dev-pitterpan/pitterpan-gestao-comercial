@@ -188,6 +188,11 @@ test("migrações de produção congeladas preparam uma instalação nova e são
     for (const [version, file] of [
       ["2026-12-08-platform-v1", "2026-12-08-platform.sql"],
       ["2026-12-08-sales-ledger-v1", "2026-12-08-sales-ledger.sql"],
+      ["2026-12-08-winthor-stock-v1", "2026-12-08-winthor-stock.sql"],
+      [
+        "2026-12-09-winthor-exact-quantities-v1",
+        "2026-12-09-winthor-exact-quantities.sql",
+      ],
     ]) {
       const sql = await readFile(
         new URL(
@@ -218,6 +223,7 @@ test("migrações de produção congeladas preparam uma instalação nova e são
       "pitterpan_suppliers",
       "pitterpan_sync_jobs",
       "pitterpan_catalog_images",
+      "pitterpan_winthor_stock",
     ]);
     assert.equal(
       (
@@ -225,7 +231,7 @@ test("migrações de produção congeladas preparam uma instalação nova e são
           "SELECT count(*)::int AS n FROM pitterpan_schema_migrations",
         )
       ).rows[0].n,
-      2,
+      4,
     );
   } finally {
     await db.close();

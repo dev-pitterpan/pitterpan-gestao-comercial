@@ -1,5 +1,5 @@
 import { Buffer } from "node:buffer";
-export const CONNECTOR_VERSION = "1.0.1";
+export const CONNECTOR_VERSION = "1.0.2";
 export const MANAGEMENT_ORIGIN = "https://pitterpangestaocomercial.vercel.app";
 export function identifier(value) {
   if (!/^[A-Z][A-Z0-9_$#]{0,29}$/.test(value))
@@ -24,14 +24,34 @@ export function selectedBranches(branches) {
   return branches;
 }
 export function quantity(value) {
-  if (
-    typeof value !== "string" ||
-    !/^[-]?(?:\d{1,15}(?:\.\d{1,6})?|\.\d{1,6})$/.test(value)
-  )
-    throw new Error(
-      "Quantidade ausente ou fora da precisao suportada. A leitura nao foi publicada.",
+  if (value === null) return null;
+  const invalid = () =>
+    new Error(
+      "Quantidade invalida ou fora do intervalo suportado. A leitura nao foi publicada.",
     );
-  return value.replace(/^(-?)\./, "$10.");
+  if (typeof value !== "string" || value.length > 512) throw invalid();
+  const match =
+    /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d{1,3}))?$/.exec(
+      value.trim(),
+    );
+  if (!match) throw invalid();
+  const integer = match[2] ?? "0";
+  const fraction = match[3] ?? match[4] ?? "";
+  const digits = integer + fraction;
+  // Only the small, bounded exponent is converted to a JS number.
+  // The quantity itself is expanded as text without floating-point arithmetic.
+  const point = integer.length + Number(match[5] ?? "0");
+  let expanded;
+  if (point <= 0) expanded = `0.${"0".repeat(-point)}${digits}`;
+  else if (point >= digits.length)
+    expanded = digits + "0".repeat(point - digits.length);
+  else expanded = `${digits.slice(0, point)}.${digits.slice(point)}`;
+  let [whole, decimal = ""] = expanded.split(".");
+  whole = whole.replace(/^0+(?=\d)/, "");
+  decimal = decimal.replace(/0+$/, "");
+  if (whole.length > 126 || decimal.length > 130) throw invalid();
+  const normalized = whole + (decimal ? `.${decimal}` : "");
+  return match[1] === "-" && normalized !== "0" ? `-${normalized}` : normalized;
 }
 export function schemaColumns(rows) {
   const found = new Set(rows.map((r) => `${r.TABLE_NAME}.${r.COLUMN_NAME}`));
@@ -79,13 +99,15 @@ export function normalizeRow(row) {
     unit = String(row.UNIT ?? "").trim();
   if (barcode.length > 80 || unit.length > 20)
     throw new Error(`${context}codigo de barras ou unidade fora do limite.`);
-  let balance, reserved;
-  try {
-    balance = quantity(row.BALANCE);
-    reserved = row.RESERVED == null ? null : quantity(row.RESERVED);
-  } catch (error) {
-    throw new Error(`${context}${error.message}`);
-  }
+  const amount = (field, source) => {
+    try {
+      return quantity(row[field]);
+    } catch (error) {
+      throw new Error(`${context}${source}: ${error.message}`);
+    }
+  };
+  const balance = amount("BALANCE", "QTESTGER");
+  const reserved = row.RESERVED == null ? null : amount("RESERVED", "QTRESERV");
   return {
     branch,
     product,

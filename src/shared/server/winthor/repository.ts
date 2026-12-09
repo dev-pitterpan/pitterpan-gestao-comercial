@@ -285,9 +285,13 @@ export async function readWinthorStock(
   const snapshot =
     (
       await db.query<
-        Import & { completed_at: string; missing_descriptions: number }
+        Import & {
+          completed_at: string;
+          missing_descriptions: number;
+          missing_balances: number;
+        }
       >(
-        "SELECT i.*, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.name='') AS missing_descriptions FROM pitterpan_winthor_state s JOIN pitterpan_winthor_imports i ON i.id=s.active_import WHERE s.singleton",
+        "SELECT i.*, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.name='') AS missing_descriptions, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.balance IS NULL) AS missing_balances FROM pitterpan_winthor_state s JOIN pitterpan_winthor_imports i ON i.id=s.active_import WHERE s.singleton",
       )
     ).rows[0] ?? null;
   if (!snapshot)
@@ -313,7 +317,7 @@ export async function readWinthorStock(
       name: string;
       barcode: string;
       unit: string;
-      balance: string;
+      balance: string | null;
       reserved: string | null;
     }>(
       `SELECT branch_code,product_code,name,barcode,unit,balance::text,reserved::text FROM pitterpan_winthor_stock WHERE ${where} ORDER BY name,product_code,branch_code LIMIT 8 OFFSET $4`,

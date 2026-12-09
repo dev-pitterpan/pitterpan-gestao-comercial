@@ -174,17 +174,23 @@ async function sync() {
     ).resultSet;
     let batch = 0,
       total = 0,
-      missingDescriptions = 0;
-    for (;;) {
+      missingDescriptions = 0,
+      missingBalances = 0;
+    const checkDeadline = () => {
       if (Date.now() > deadline)
         throw new Error(
           "Leitura excedeu 15 minutos. Reduza as filiais ou confira a conectividade antes de repetir.",
         );
+    };
+    for (;;) {
+      checkDeadline();
       const rows = await resultSet.getRows(500);
       if (!rows.length) break;
       const payload = rows.map(normalizeRow);
       missingDescriptions += payload.filter((row) => !row.name).length;
+      missingBalances += payload.filter((row) => row.balance === null).length;
       for (const chunk of stockBatches(payload)) {
+        checkDeadline();
         const receipt = await postStock(process.env.WINTHOR_TOKEN, {
           action: "batch",
           id,
@@ -214,6 +220,10 @@ async function sync() {
     if (missingDescriptions)
       console.log(
         `${missingDescriptions} posicoes sem descricao na origem. Saldos preservados e identificados pelo codigo do produto na rotina 4002.`,
+      );
+    if (missingBalances)
+      console.log(
+        `${missingBalances} posicoes com QTESTGER nulo na origem. O painel mostra saldo nao informado, sem assumir zero.`,
       );
   } catch (error) {
     if (started)

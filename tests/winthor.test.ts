@@ -21,6 +21,15 @@ import {
   postStock,
   stockBatches,
 } from "../connectors/winthor/core.mjs";
+import { applyMigration } from "../src/shared/server/database/migrations.ts";
+const exactQuantitiesSql = () =>
+  readFile(
+    new URL(
+      "../src/shared/server/database/migrations/2026-12-09-winthor-exact-quantities.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
 const row = {
   branch: "3",
   product: "100",
@@ -30,7 +39,7 @@ const row = {
   balance: "125.123456",
   reserved: null,
 };
-async function fixture() {
+async function fixture(exactQuantities = true) {
   const db = new PGlite();
   await db.exec("CREATE TABLE pitterpan_admin_events(actor text,action text)");
   await db.exec(
@@ -42,6 +51,7 @@ async function fixture() {
       "utf8",
     ),
   );
+  if (exactQuantities) await db.exec(await exactQuantitiesSql());
   const connector = await createConnector(
     db,
     "Computador de teste",
@@ -175,7 +185,15 @@ test("contrato não aceita lotes vazios, saldos aproximados ou dados fora do lim
     }).success,
     false,
   );
-  for (const balance of [NaN, 12.3, "1e8", "1.1234567", null])
+  for (const balance of [
+    NaN,
+    12.3,
+    "1e8",
+    "1,234",
+    "NaN",
+    "Infinity",
+    "1".repeat(127),
+  ])
     assert.equal(
       stockMessage.safeParse({
         action: "batch",
@@ -191,8 +209,8 @@ test("contrato não aceita lotes vazios, saldos aproximados ou dados fora do lim
   );
   assert.equal(stockQuantity("-1.500000"), "-1,5");
   assert.equal(stockQuantity(null), "Não informado");
-  assert.throws(() => quantity(null));
-  assert.equal(quantity("-.500000"), "-0.500000");
+  assert.equal(quantity(null), null);
+  assert.equal(quantity("-.500000"), "-0.5");
   assert.equal(
     normalizeRow({
       BRANCH: "03",
@@ -293,7 +311,7 @@ test("descrição ausente não elimina saldo; descrições longas são preservad
       );
       assert.equal(saved?.name, expected.name);
       assert.equal(saved?.balance, "-12.123456");
-      assert.equal(saved?.reserved, "0.500000");
+      assert.equal(saved?.reserved, "0.5");
       assert.equal(saved?.barcode, "000789");
     }
     assert.equal((await readWinthorStock(db, "000789")).total, 4);
@@ -345,10 +363,10 @@ test("metadados incompletos não afrouxam validação dos códigos, saldos e lim
     BALANCE: "1",
     RESERVED: null,
   };
-  for (const BALANCE of [null, "1e2", "1.1234567"])
+  for (const BALANCE of [undefined, NaN, 1.23, "1,23", "1e126"])
     assert.throws(
       () => normalizeRow({ ...source, BALANCE }),
-      /Filial 03, produto 32555: Quantidade/,
+      /Filial 03, produto 32555: QTESTGER: Quantidade/,
     );
   assert.throws(() => normalizeRow({ ...source, PRODUCT: "" }), /Codigo/);
   assert.throws(
@@ -373,4 +391,154 @@ test("metadados incompletos não afrouxam validação dos códigos, saldos e lim
     }).success,
     false,
   );
+});
+
+test("quantidades Oracle são expandidas como texto exato sem arredondar ou substituir ausência por zero", () => {
+  const samples = new Map([
+    [
+      "1.1234567890123456789012345678901234567",
+      "1.1234567890123456789012345678901234567",
+    ],
+    ["-1.234567890123456789E-20", "-0.00000000000000000001234567890123456789"],
+    [".00000000000001", "0.00000000000001"],
+    ["1.23e+8", "123000000"],
+    ["+000001.230000", "1.23"],
+    ["-0.0000E-10", "0"],
+    ["1E-130", "0." + "0".repeat(129) + "1"],
+    ["9.99E+125", "999" + "0".repeat(123)],
+  ]);
+  for (const [source, expected] of samples) {
+    assert.equal(quantity(source), expected);
+    assert.equal(
+      stockMessage.safeParse({
+        action: "batch",
+        id: randomUUID(),
+        batch: 0,
+        rows: [{ ...row, balance: expected }],
+      }).success,
+      true,
+    );
+  }
+  assert.equal(quantity(null), null);
+  assert.equal(quantity("0"), "0");
+  for (const value of [
+    undefined,
+    "",
+    " ",
+    12.123456789,
+    "NaN",
+    "Infinity",
+    "1e126",
+    "1e-131",
+    "1,2",
+    "1.2.3",
+    "1e999999",
+  ])
+    assert.throws(() => quantity(value));
+  assert.throws(
+    () =>
+      normalizeRow({
+        BRANCH: "4",
+        PRODUCT: "996",
+        NAME: "Teste",
+        BALANCE: "0",
+        RESERVED: "valor-invalido",
+      }),
+    /Filial 4, produto 996: QTRESERV/,
+  );
+});
+
+test("PostgreSQL preserva casas adicionais, extremos e saldos nulos em uma carga completa", async () => {
+  const { db, token } = await fixture();
+  try {
+    const id = randomUUID();
+    const values = [
+      null,
+      "0",
+      "0.12345678901234567890123456789012345678",
+      "-1.23E-20",
+      "9.99E125",
+      "1E-130",
+    ];
+    const rows = values.map((BALANCE, i) =>
+      normalizeRow({
+        BRANCH: "3",
+        PRODUCT: String(i + 1),
+        NAME: "Produto teste",
+        BALANCE,
+        RESERVED: BALANCE,
+      }),
+    );
+    await ingestStock(db, token, start(id, rows.length));
+    await ingestStock(
+      db,
+      token,
+      stockMessage.parse({ action: "batch", id, batch: 0, rows }),
+    );
+    await ingestStock(db, token, { action: "finish", id });
+    const result = await readWinthorStock(db);
+    assert.equal(result.total, rows.length);
+    assert.equal(result.snapshot?.missing_balances, 1);
+    for (const expected of rows) {
+      const saved = result.rows.find(
+        (r) => r.product_code === expected.product,
+      );
+      assert.equal(saved?.balance, expected.balance);
+      assert.equal(saved?.reserved, expected.reserved);
+    }
+    assert.equal(
+      stockQuantity(result.rows.find((r) => r.product_code === "1")!.balance),
+      "Não informado",
+    );
+    assert.equal(
+      stockQuantity(result.rows.find((r) => r.product_code === "2")!.balance),
+      "0",
+    );
+  } finally {
+    await db.close();
+  }
+});
+
+test("migração de quantidades mantém a leitura anterior e só altera o PostgreSQL da gestão", async () => {
+  const { db, token } = await fixture(false);
+  try {
+    const id = randomUUID();
+    await ingestStock(db, token, start(id));
+    await ingestStock(db, token, {
+      action: "batch",
+      id,
+      batch: 0,
+      rows: [row],
+    });
+    await ingestStock(db, token, { action: "finish", id });
+    const sql = await exactQuantitiesSql();
+    assert.equal(
+      await applyMigration(db, "winthor-quantities-test", sql),
+      true,
+    );
+    assert.equal(
+      await applyMigration(db, "winthor-quantities-test", sql),
+      false,
+    );
+    assert.equal((await readWinthorStock(db)).rows[0].balance, row.balance);
+    assert.equal((await readWinthorStock(db)).snapshot?.id, id);
+    assert.equal(
+      (
+        await db.query<{ is_nullable: string; numeric_scale: number | null }>(
+          "SELECT is_nullable,numeric_scale FROM information_schema.columns WHERE table_name='pitterpan_winthor_stock' AND column_name='balance'",
+        )
+      ).rows[0].is_nullable,
+      "YES",
+    );
+    assert.equal(
+      (
+        await db.query<{ numeric_scale: number | null }>(
+          "SELECT numeric_scale FROM information_schema.columns WHERE table_name='pitterpan_winthor_stock' AND column_name='balance'",
+        )
+      ).rows[0].numeric_scale,
+      null,
+    );
+  } finally {
+    await db.close();
+  }
 });
