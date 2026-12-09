@@ -285,7 +285,7 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
           );
           assert.match(
             html,
-            /aria-label="Filtros de vendas".*?class="content-navigation-row".*?<nav[^>]*aria-label="Opções do módulo".*?<\/nav>.*?class="content-navigation-action".*?class="admin-date-range"/s,
+            /<h1>.*?<\/h1>.*?class="erp-query-actions".*?class="admin-date-range".*?<nav[^>]*aria-label="Opções do módulo"/s,
           );
           assert.doesNotMatch(
             html,
@@ -315,7 +315,7 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
         if (path === "/gestor/vendas/recebimentos/") {
           assert.match(
             html,
-            /workspace-query-fallback.*?<h1>Financeiro<\/h1>.*?content-navigation-action.*?Período dos pedidos/s,
+            /workspace-query-fallback.*?<h1>Financeiro<\/h1>.*?erp-query-actions.*?Período dos pedidos/s,
           );
           assert.match(html, /id="sales-delivery-filter"/);
           assert.match(html, /id="sales-category"/);
