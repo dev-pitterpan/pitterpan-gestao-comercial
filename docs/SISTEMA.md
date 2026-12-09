@@ -2,6 +2,31 @@
 
 Mapa funcional e técnico do painel da Floresta, América e Iririú.
 
+## Organização atual — módulos claros e gráficos Bento · 09/12/2026
+
+A navegação usa módulos funcionais em um menu lateral claro. Cada módulo abre suas rotinas, com agrupamentos internos quando necessários; somente um módulo fica aberto por vez. A navegação e a busca identificam a rotina exata e mantêm seus códigos visíveis. Os 33 códigos e endereços existentes foram preservados, inclusive quando a rotina mudou de módulo. O prefixo histórico do código não é recalculado a partir do módulo atual.
+
+| Módulo | Rotinas permanentes |
+| --- | --- |
+| Início | 1001 — Visão geral; 1002 — Minha conta |
+| Vendas | 2001 — Visão geral de vendas; 2002 — Pedidos Shopify; 2003 — Atendimento de pedidos; 2008 — Vendas Loja (em breve) |
+| Financeiro | 2004 — Recebimentos; 2005 — Estornos e reembolsos; 2009 — Movimentações |
+| Clientes | 2006 — Ranking de clientes |
+| Entregas | 2007 — Mapa de entregas |
+| Produtos e catálogo | 3001 — Todos os produtos; 3002 — Ofertas; 3003 — Produtos mais vendidos; 3004 — Catálogos; 3006 — Alterações na Shopify; 3007 — Qualidade cadastral |
+| Estoque | 4001 — Estoque da Shopify; 4002 — Estoque por loja; 4003 — Transferências (em breve) |
+| Agenda | 5001 — Agenda e fornecedores |
+| Análises e relatórios | 6001 a 6007 — Visões, checkouts e relatórios existentes |
+| Administração | 7001 — Sincronizações; 7004 — Integração WinThor; 3005 — Imagens do catálogo; 7002 — Equipe; 7003 — Configurações |
+
+Os módulos são filtrados pelas permissões existentes. Administração permanece exclusiva do administrador. Gestor e gerente de compras compartilham as consultas operacionais; atendimento continua sem acesso ao financeiro, às operações WinThor e à manutenção. O período é preservado entre consultas compatíveis; cursores e critérios de outra rotina não são transportados como filtros válidos.
+
+A área de gestão usa `color-scheme: light`, menu branco, fundo gelo, textos em cinza e azul `#2563eb` nas ações e séries principais. Ícones dos módulos usam fundos claros e cores próprias; confirmação, atenção e bloqueio mantêm verde, âmbar e vermelho com rótulos. O tema também cobre menu recolhido, navegação móvel e tooltips financeiros.
+
+Os gráficos são organizados em composição Bento responsiva de 12 colunas. Evolução financeira ocupa mais espaço que composição; o resumo de vendas combina o gráfico principal com composição e indicadores compactos. Financeiro, catálogo/estoque, análises e relatórios recebem o mesmo acabamento de cartões claros. No celular, os gráficos passam para a largura disponível. A apresentação mantém moedas, período, escala, comparação, navegação por teclado e tabela de valores; não altera a cobertura nem converte informação ausente em zero.
+
+Essa atualização altera navegação e apresentação. Não muda consultas ou gravações de negócio, dependências, migrações, Oracle/WinThor, Shopify ou o conector instalado. As seções datadas abaixo registram a evolução anterior; esta seção descreve a organização visual vigente.
+
 ## Atualização de 08/12/2026 — continuidade da auditoria
 
 O financeiro passou a incluir a rotina **2009 — Movimentações**, dentro do módulo Financeiro. Ela lê transações Shopify por `processedAt`, separa SALE/CAPTURE de REFUND, ignora autorizações, falhas e testes, não soma eventos sem data e mantém moedas separadas. O resumo comercial por data do pedido continua identificado. A nova tela informa pedidos conferidos, dados pendentes e divergências entre os acumulados dos pedidos e suas transações (tolerância de uma unidade centesimal). Isso não representa conciliação bancária, repasse, custo ou lucro. A sincronização completa o histórico local de transações em lotes; o operador pode solicitar nova conferência das pendências. Exportação identifica a página, período, cobertura, moeda, fuso e data de geração.
@@ -37,11 +62,11 @@ Escolha ou troque a foto pelo avatar da barra lateral, em Configurações ou em 
 
 ## 2. Mapa das telas
 
-As abas de acesso a outras rotinas mostram o código permanente ao lado do nome em Pedidos, Financeiro e Análises. Por exemplo: **2004 — Recebimentos**, **2005 — Estornos e reembolsos** e **2009 — Movimentações**. A identificação também está disponível para leitores de tela, sem depender do tooltip ou da busca por número. Os agrupamentos do menu e as permissões permanecem os mesmos.
+As abas de acesso a outras rotinas mostram o código permanente ao lado do nome em Pedidos, Financeiro e Análises. Por exemplo: **2004 — Recebimentos**, **2005 — Estornos e reembolsos** e **2009 — Movimentações**. A identificação também está disponível para leitores de tela, sem depender do tooltip ou da busca por número. As rotinas agora se distribuem pelos módulos funcionais descritos acima; as permissões permanecem as mesmas.
 
-A barra global identifica a rotina e agrupa seus filtros logo ao lado. Em Pedidos, Pagamento, Atendimento, Entrega e Categoria do produto abrem seus próprios menus. As opções internas ficam à esquerda da faixa de navegação e o período fica à direita. Limpar os critérios mantém o período. Produtos, Ofertas e Estoque usam os grupos Categoria, Marca e Estoque e mantêm a busca por nome ou SKU na lista. Ofertas acrescenta Ordenação. Mapa de entregas e Imagens do catálogo também expõem seus critérios por categoria. Os menus sobrepõem o conteúdo e os campos GET mantêm vínculo com o formulário, a paginação e a exportação. O ícone de sair permanece na base da barra azul.
+A barra global identifica a rotina e oferece busca por nome/código. Os filtros e o período ficam na barra da própria rotina, abaixo do título. Em Pedidos, Pagamento, Atendimento, Entrega e Categoria do produto abrem seus menus. Limpar os critérios mantém o período. Produtos, Ofertas e Estoque usam Categoria, Marca e Estoque e mantêm a busca na lista. Ofertas acrescenta Ordenação. Os demais módulos expõem seus critérios aplicáveis na mesma área. Menus, campos GET, paginação e exportação preservam o vínculo com a consulta. O ícone de sair permanece no rodapé do menu claro.
 
-A Visão geral reúne os indicadores da Shopify, o gráfico financeiro em granularidade diária ou semanal, a composição de recebimentos, os cinco produtos mais vendidos por unidades e o calendário de recebimentos. A comparação diária com o período anterior aparece quando a sincronização fornece cobertura suficiente para o intervalo. A composição exibe proporções quando o líquido e o reembolsado formam uma divisão válida do valor recebido. O calendário apresenta valores por data do pedido. A metodologia de Recebimentos e Reembolsos continua em “Como os valores são calculados”.
+A Visão geral reúne os indicadores da Shopify, evolução financeira em granularidade diária ou semanal, composição de recebimentos e produtos mais vendidos por unidades. A comparação com o período anterior aparece quando há cobertura suficiente. A composição exibe proporções somente quando a divisão do recebido é válida. O calendário decorativo redundante foi removido; as metodologias continuam identificadas nas respectivas consultas.
 
 | Menu ou tela           | Rota                                                               | O que faz e de onde vêm os dados                                                                                                                                                                                     |
 | ---------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -84,14 +109,14 @@ Recebimentos, estornos e relatórios de evolução que usavam a visualização t
 
 ### Identidade e gráficos financeiros
 
-A interface administrativa usa superfícies claras, azul-cobalto para navegação e ações, coral e amarelo da marca em destaques e cores semânticas com rótulos nos estados operacionais. A paleta da interface fica em `src/shared/styles/admin/brand.css` e as cores de gráficos legados e do mapa ficam em `src/shared/lib/admin/brand-colors.ts`.
+A identidade atual é clara, com cores semânticas e gráficos Bento. A composição final da interface fica em `src/shared/styles/admin/erp-suite.css`, depois das bases compartilhadas. As cores das séries ficam em `src/shared/lib/admin/brand-colors.ts` e `chart-style.ts`.
 
-A evolução financeira da Visão geral e do Resumo Shopify usa ECharts com renderizador SVG e os módulos de barras, linha, eixos e tooltip. O modo diário usa colunas arredondadas, e o semanal usa uma curva suave que passa pelos valores observados. Os dias sem dados permanecem sem valor. Na Visão geral, o período anterior pode ser exibido na leitura diária quando há cobertura. O gráfico oferece leitura por ponteiro e teclado. As animações decorativas continuam ajustáveis no rodapé. As APIs, as permissões e a agregação no servidor seguem as regras descritas abaixo.
+A evolução financeira usa ECharts com renderizador SVG e alternância entre linha e colunas. A linha não usa suavização nem conecta lacunas. A leitura diária pode comparar o período anterior quando há cobertura. O gráfico oferece leitura por ponteiro e teclado e consulta em tabela. APIs, permissões e agregação no servidor mantêm as regras de origem.
 
 ## 3. Acesso e responsabilidades
 
 - **Admin** pode acessar os módulos de operação, gerenciar Equipe e Configurações.
-- **Gestor e Gerente de Compras** compartilham as permissões operacionais. Incluem vendas, análises, agenda e sincronização de catálogo. Os atalhos de administração são exclusivos do Admin.
+- **Gestor e Gerente de Compras** compartilham as permissões operacionais. Incluem vendas, financeiro, clientes, entregas, análises, agenda e consultas de catálogo e estoque. Sincronizações e demais ferramentas de administração são exclusivas do Admin.
 - **Atendimento** tem acesso às telas liberadas para seu perfil, sem acesso aos indicadores financeiros e módulos WinThor. A proteção é validada nas rotas e no servidor.
 - Os eventos de equipe e configuração registram ação, responsável e horário no banco. Esses registros ficam restritos aos fluxos administrativos; a antiga tela de versões foi removida. Credenciais não fazem parte dos registros de atividade.
 

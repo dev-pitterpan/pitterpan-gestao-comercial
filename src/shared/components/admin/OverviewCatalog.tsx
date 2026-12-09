@@ -92,7 +92,7 @@ export default function OverviewCatalog({
         />
       </section>
 
-      <div className="workspace-business-grid is-catalog-only reference-catalog-sheet">
+      <div className="workspace-business-grid is-catalog-only reference-catalog-sheet erp-bento-grid">
         <section className="admin-panel workspace-mix-card">
           <header>
             <div>

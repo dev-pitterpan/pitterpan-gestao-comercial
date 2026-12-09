@@ -85,7 +85,7 @@ export default function ShopifySummary({
           />
         )}
       </div>
-      <div className="bento-board">
+      <div className="bento-board erp-bento-grid erp-bento-commercial">
         <BentoRevenueChart
           key={currency}
           rows={rows}

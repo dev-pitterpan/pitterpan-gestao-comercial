@@ -119,8 +119,8 @@ export default function FinancialTrend({
               },
               areaStyle: {
                 color: new graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: "#4f46e51a" },
-                  { offset: 1, color: "#4f46e500" },
+                  { offset: 0, color: `${current}1a` },
+                  { offset: 1, color: `${current}00` },
                 ]),
                 origin: 0,
               },
@@ -195,10 +195,11 @@ export default function FinancialTrend({
           trigger: "axis",
           renderMode: "richText",
           confine: true,
-          backgroundColor: ink,
-          borderWidth: 0,
+          backgroundColor: "#ffffff",
+          borderWidth: 1,
+          borderColor: grid,
           padding: [10, 13],
-          textStyle: { color: "#fff", fontSize: 12, lineHeight: 20 },
+          textStyle: { color: ink, fontSize: 12, lineHeight: 20 },
           shadowBlur: 12,
           shadowColor: "#14233c2b",
           axisPointer:

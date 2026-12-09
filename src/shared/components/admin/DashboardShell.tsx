@@ -21,8 +21,6 @@ import PartyExperience from "./PartyExperience";
 import { ContentAccess } from "./ContentCategories";
 import { catalogDocumentClasses } from "../../lib/catalog/document-theme";
 
-import { commercialModule } from "../../lib/admin/commercial-modules";
-
 export default function DashboardShell({
   children,
   user,
@@ -45,8 +43,7 @@ export default function DashboardShell({
     [error, setError] = useState("");
   const sidebarRef = useRef<HTMLElement>(null);
   const routine = activeRoutine(modules, pathname, new URLSearchParams(params));
-  const title =
-    commercialModule(pathname)?.label || routine?.label || "Central de gestão";
+  const title = routine?.label || activeModule.title;
   useEffect(() => {
     // Remove only catalog-specific classes; never erase the Next.js Geist font class.
     for (const element of [document.documentElement, document.body])

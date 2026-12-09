@@ -72,7 +72,7 @@ export default function BentoPerformance({
           />
         )}
       </div>
-      <div className="bento-board">
+      <div className="bento-board erp-bento-grid erp-bento-overview">
         <BentoRevenueChart
           key={currency}
           rows={rows}

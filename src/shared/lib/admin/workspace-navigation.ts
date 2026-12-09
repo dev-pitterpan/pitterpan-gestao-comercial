@@ -24,7 +24,7 @@ export const workspaces: Workspace[] = [
   {
     id: "overview",
     label: "Início",
-    title: "Seu centro de operação",
+    title: "Visão geral da operação",
     description: "Uma visão da operação, do catálogo e das prioridades.",
     icon: "dashboard",
     items: [
@@ -46,25 +46,25 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "sales",
-    label: "Comercial",
-    title: "Vendas e clientes",
-    description: "Do pedido ao atendimento. Tudo no mesmo lugar.",
+    label: "Vendas",
+    title: "Vendas e pedidos",
+    description: "Pedidos Shopify, atendimento e vendas das lojas.",
     icon: "cart",
     items: [
       {
         code: "2001",
         href: "/gestor/vendas/resumo/",
-        label: "Resumo Shopify",
+        label: "Visão geral de vendas",
         icon: "dashboard",
-        section: "Operação",
+        section: "Visão comercial",
         access: "operations",
       },
       {
         code: "2002",
         href: "/gestor/vendas/",
-        label: "Vendas Shopify",
+        label: "Pedidos Shopify",
         icon: "shopify",
-        section: "Operação",
+        section: "Pedidos",
         access: "operations",
       },
       {
@@ -72,9 +72,27 @@ export const workspaces: Workspace[] = [
         href: "/gestor/vendas/atendimento/",
         label: "Atendimento de pedidos",
         icon: "package",
-        section: "Operação",
+        section: "Pedidos",
         access: "operations",
       },
+      {
+        code: "2008",
+        href: "/gestor/winthor/balcao/",
+        label: "Vendas Loja",
+        icon: "store",
+        section: "Loja física",
+        access: "operations",
+        planned: true,
+      },
+    ],
+  },
+  {
+    id: "finance",
+    label: "Financeiro",
+    title: "Gestão financeira",
+    description: "Recebimentos, estornos e conferência das movimentações.",
+    icon: "wallet",
+    items: [
       {
         code: "2004",
         href: "/gestor/vendas/recebimentos/",
@@ -92,31 +110,6 @@ export const workspaces: Workspace[] = [
         access: "operations",
       },
       {
-        code: "2006",
-        href: "/gestor/clientes/",
-        label: "Ranking de clientes",
-        icon: "medal",
-        section: "Relacionamento",
-        access: "operations",
-      },
-      {
-        code: "2007",
-        href: "/gestor/mapa/",
-        label: "Mapa de entregas",
-        icon: "map",
-        section: "Relacionamento",
-        access: "operations",
-      },
-      {
-        code: "2008",
-        href: "/gestor/winthor/balcao/",
-        label: "Vendas Loja",
-        icon: "store",
-        section: "Loja física",
-        access: "operations",
-        planned: true,
-      },
-      {
         code: "2009",
         href: "/gestor/vendas/movimentacoes/",
         label: "Movimentações",
@@ -127,8 +120,42 @@ export const workspaces: Workspace[] = [
     ],
   },
   {
+    id: "customers",
+    label: "Clientes",
+    title: "Clientes e relacionamento",
+    description: "Consulte os clientes e acompanhe o relacionamento comercial.",
+    icon: "users",
+    items: [
+      {
+        code: "2006",
+        href: "/gestor/clientes/",
+        label: "Ranking de clientes",
+        icon: "medal",
+        section: "Relacionamento",
+        access: "operations",
+      },
+    ],
+  },
+  {
+    id: "logistics",
+    label: "Entregas",
+    title: "Entregas e logística",
+    description: "Explore os destinos e acompanhe a distribuição dos pedidos.",
+    icon: "map",
+    items: [
+      {
+        code: "2007",
+        href: "/gestor/mapa/",
+        label: "Mapa de entregas",
+        icon: "map",
+        section: "Distribuição",
+        access: "operations",
+      },
+    ],
+  },
+  {
     id: "catalog",
-    label: "Catálogo",
+    label: "Produtos e catálogo",
     title: "Produtos e catálogos",
     description: "Organize o mix e acompanhe a publicação da sua loja.",
     icon: "package",
@@ -138,21 +165,21 @@ export const workspaces: Workspace[] = [
         href: "/gestor/produtos/",
         label: "Todos os produtos",
         icon: "package",
-        section: "Seu mix",
+        section: "Produtos",
       },
       {
         code: "3002",
         href: "/gestor/ofertas/",
         label: "Ofertas",
         icon: "offer",
-        section: "Seu mix",
+        section: "Produtos",
       },
       {
         code: "3003",
         href: "/gestor/produtos-vendidos/",
         label: "Produtos mais vendidos",
         icon: "chart",
-        section: "Seu mix",
+        section: "Produtos",
         access: "operations",
       },
       {
@@ -174,7 +201,7 @@ export const workspaces: Workspace[] = [
         href: "/gestor/produtos/qualidade/",
         label: "Qualidade cadastral",
         icon: "package",
-        section: "Seu mix",
+        section: "Produtos",
         access: "operations",
       },
     ],
@@ -231,7 +258,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "analytics",
-    label: "Análises",
+    label: "Análises e relatórios",
     title: "Inteligência comercial",
     description: "Explore o desempenho da loja e os relatórios.",
     icon: "chart",
@@ -295,7 +322,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "system",
-    label: "Admin",
+    label: "Administração",
     title: "Administração do sistema",
     description: "Integrações, manutenção, equipe e configurações.",
     icon: "settings",
@@ -395,7 +422,9 @@ export function routineHref(item: Routine, params: URLSearchParams) {
   if (
     !item.access ||
     item.access === "admin" ||
-    !/^\/gestor\/(vendas|clientes|produtos-vendidos|analises)/.test(item.href)
+    !/^\/gestor\/(vendas|clientes|mapa|produtos-vendidos|analises)/.test(
+      item.href,
+    )
   )
     return item.href;
   const [path, query = ""] = item.href.split("?");
