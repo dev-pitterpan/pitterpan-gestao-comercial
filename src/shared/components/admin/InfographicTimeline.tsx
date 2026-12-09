@@ -1,5 +1,6 @@
 "use client";
 import { useId, useLayoutEffect, useRef, useState } from "react";
+import { brandColors } from "../../lib/admin/brand-colors";
 import { ChartColumn, ChartSpline } from "lucide-react";
 import { chartDate, chartDomain } from "../../lib/admin/infographic";
 export type TimelinePoint = { day: string; value: number | null };
@@ -75,7 +76,7 @@ export default function InfographicTimeline({
       })
       .join(" ");
   const baseline = y(0);
-  const color = coral ? "#c8495b" : "#315bd7";
+  const color = coral ? brandColors.coral : brandColors.navy;
   const ticks = [
     ...new Set(
       Array.from({ length: width < 400 ? 3 : 5 }, (_, i) =>

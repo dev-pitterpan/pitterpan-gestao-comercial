@@ -441,7 +441,7 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
         /<nav class="admin-table-pagination numbered-pagination"[^>]*>.*?<\/nav>/s,
       )?.[0];
       assert.ok(pager);
-      assert.match(pager, /21–40 de [\d.]+ produtos/);
+      assert.match(pager, /9–16 de [\d.]+ produtos/);
       assert.match(pager, /Página <!-- -->2/);
       assert.match(
         pager,

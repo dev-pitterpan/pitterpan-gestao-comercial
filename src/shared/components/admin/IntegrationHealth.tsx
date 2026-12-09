@@ -32,20 +32,20 @@ export default async function IntegrationHealth() {
         </p>
       ) : (
         <>
-          <div className={styles.cards}>
-            <div className={styles.card}>
+          <div className="erp-value-strip">
+            <div className="erp-value-readout">
               <small>Eventos aguardando aplicação</small>
               <strong>{data.queue.pending}</strong>
               <small>Mais antigo: {dateTime(data.queue.oldest)}</small>
             </div>
             <div
-              className={`${styles.card} ${Number(data.queue.failed) ? styles.cardAccent : ""}`}
+              className={`erp-value-readout ${Number(data.queue.failed) ? "is-danger" : ""}`}
             >
               <small>Eventos que precisam de revisão</small>
               <strong>{data.queue.failed}</strong>
               <small>Consulte e reprocese as exceções nesta página.</small>
             </div>
-            <div className={styles.card}>
+            <div className="erp-value-readout">
               <small>Pedidos com transações a conferir</small>
               <strong>{data.transactions.pending}</strong>
               <small>

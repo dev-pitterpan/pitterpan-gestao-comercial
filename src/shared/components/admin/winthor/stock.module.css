@@ -1095,3 +1095,107 @@
     border-top-color: #8992a0;
   }
 }
+
+/* Matrix of branches shares the same product row; amounts retain their source precision. */
+.table {
+  table-layout: auto;
+}
+.table thead th {
+  background: #f3f6fa;
+  color: #475970;
+  border-color: #e2e8f0;
+}
+.table th:first-child {
+  width: 30%;
+}
+.table th:not(:first-child) {
+  width: auto;
+}
+.balance {
+  font-size: 13px;
+  color: #0f8876;
+  letter-spacing: -0.025em;
+}
+.panelHeading {
+  padding: 18px 20px 10px;
+}
+.panelHeading h2 {
+  font-size: 15px;
+}
+.panelHeading p {
+  font-size: 10px;
+}
+.panel :global(.erp-quick-filters) {
+  padding: 4px 17px 12px;
+  border-bottom: 1px solid #e8edf4;
+}
+.productButton {
+  min-width: 220px;
+}
+.tag {
+  font-size: 9px;
+}
+.discontinued {
+  color: #936314;
+  background: #fff8e7;
+  border-color: #f2e3bd;
+}
+.blocked {
+  color: #a52c40;
+  background: #fff0f2;
+  border-color: #f4d6dc;
+}
+.branchBlock {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  font-size: 9px;
+  color: #be3649;
+}
+.statusBar {
+  padding: 10px 15px;
+  font-size: 11px;
+  border-radius: 8px;
+}
+.statusBar strong {
+  color: #64748b;
+  font-weight: 500;
+}
+.statusDot {
+  background: #0f8876;
+}
+.statusBar[data-stale="true"] .statusDot {
+  background: #a97312;
+}
+.table tbody tr[data-restriction="discontinued"] td:first-child {
+  border-left-color: #d4a23b;
+}
+.table tbody tr[data-restriction="blocked"] td:first-child {
+  border-left-color: #be3649;
+}
+.dialogHeader h2 {
+  color: #253247;
+}
+.detailSection h3 {
+  color: #4f46e5;
+}
+@media (max-width: 760px) {
+  .table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .productButton {
+    min-width: 0;
+  }
+  .balance {
+    font-size: 15px;
+  }
+  .table tbody tr[data-restriction="discontinued"] td:first-child {
+    border-left: 0;
+    border-top-color: #d4a23b;
+  }
+  .table tbody tr[data-restriction="blocked"] td:first-child {
+    border-left: 0;
+    border-top-color: #be3649;
+  }
+}

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import QuickFilters from "@shared/components/admin/QuickFilters";
 import ChangeHistoryFilters from "@shared/components/admin/ChangeHistoryFilters";
 import DragScroll from "@shared/components/admin/DragScroll";
 import TablePagination from "@shared/components/admin/TablePagination";
@@ -55,27 +56,22 @@ export default async function Changes({
       {!parsed.success && (
         <p role="alert">Escolha um período válido de até 366 dias.</p>
       )}
-      <div className="admin-mini-stats history-summary">
-        {[
-          ["Entraram", data.counts.added, "added"],
-          ["Saíram", data.counts.removed, "removed"],
-          ["Alterados", data.counts.changed, "changed"],
-        ].map(([label, value, filter]) => (
-          <Link
-            key={String(label)}
-            aria-current={kind === filter ? "page" : undefined}
-            href={`/gestor/alteracoes/?${new URLSearchParams({ ...range, kind: kind === filter ? "all" : String(filter) })}`}
-          >
-            <span>{label}</span>
-            <strong>{number(value as number | undefined)}</strong>
-            <small>
-              {kind === filter
-                ? "Selecionado · clique para ver todos"
-                : "Clique para visualizar"}
-            </small>
-          </Link>
-        ))}
-      </div>
+      <QuickFilters
+        label="Filtrar alterações por tipo"
+        items={[
+          ["all", "Todas", null, "info"],
+          ["added", "Entraram", data.counts.added, "success"],
+          ["removed", "Saíram", data.counts.removed, "danger"],
+          ["changed", "Alterados", data.counts.changed, "warning"],
+        ].map(([key, label, count, tone]) => ({
+          key: String(key),
+          label: String(label),
+          count: count as number | null,
+          tone: tone as "info" | "success" | "danger" | "warning",
+          active: kind === key,
+          href: `/gestor/alteracoes/?${new URLSearchParams({ ...range, kind: String(key) })}`,
+        }))}
+      />
       <section className="admin-panel">
         {!context.previous ? (
           <EmptyState

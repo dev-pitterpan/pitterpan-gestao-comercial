@@ -16,8 +16,8 @@ import {
   workspaceForRoute,
   activeRoutine,
 } from "../../lib/admin/workspace-navigation";
-import { WorkspaceMenu, WorkspaceRail } from "./WorkspaceNavigation";
-import PartyExperience, { PartyMotionControl } from "./PartyExperience";
+import { ErpNavigation } from "./WorkspaceNavigation";
+import PartyExperience from "./PartyExperience";
 import { ContentAccess } from "./ContentCategories";
 import { catalogDocumentClasses } from "../../lib/catalog/document-theme";
 
@@ -38,15 +38,12 @@ export default function DashboardShell({
     pathname,
     new URLSearchParams(params),
   );
-  const [selected, setSelected] = useState(activeModule.id);
   const [expanded, setExpanded] = useState(true);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [leaving, setLeaving] = useState(false),
     [error, setError] = useState("");
   const sidebarRef = useRef<HTMLElement>(null);
-  const currentModule =
-    modules.find((module) => module.id === selected) || activeModule;
   const routine = activeRoutine(modules, pathname, new URLSearchParams(params));
   const title =
     commercialModule(pathname)?.label || routine?.label || "Central de gestão";
@@ -56,7 +53,6 @@ export default function DashboardShell({
       element.className = catalogDocumentClasses(element.className);
   }, []);
   useEffect(() => {
-    setSelected(activeModule.id);
     setOpen(false);
     setQuery("");
   }, [pathname, params, activeModule.id]);
@@ -99,6 +95,20 @@ export default function DashboardShell({
         previous.focus();
     };
   }, [open]);
+  useEffect(() => {
+    function search(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setExpanded(true);
+        setOpen(window.innerWidth <= 980);
+        requestAnimationFrame(() =>
+          sidebarRef.current?.querySelector<HTMLInputElement>("input")?.focus(),
+        );
+      }
+    }
+    document.addEventListener("keydown", search);
+    return () => document.removeEventListener("keydown", search);
+  }, []);
   async function logout() {
     setLeaving(true);
     try {
@@ -110,18 +120,13 @@ export default function DashboardShell({
       setLeaving(false);
     }
   }
-  function selectModule(id: string) {
-    setSelected(id);
-    setQuery("");
-    setExpanded(id !== selected || !expanded || open);
-  }
   function showMobile() {
     setExpanded(true);
     setOpen(true);
   }
   return (
     <PartyExperience
-      className={`workspace-shell${expanded ? "" : " is-nav-collapsed"}`}
+      className={`workspace-shell erp-suite${expanded ? "" : " is-nav-collapsed"}`}
     >
       <a className="admin-skip-link" href="#admin-main">
         Ir para o conteúdo
@@ -142,42 +147,49 @@ export default function DashboardShell({
         role={open ? "dialog" : undefined}
         aria-modal={open ? true : undefined}
       >
-        <WorkspaceRail
+        <button
+          className="workspace-mobile-close"
+          type="button"
+          onClick={() => setOpen(false)}
+          aria-label="Fechar menu"
+        >
+          <X size={19} />
+        </button>
+        <ErpNavigation
           modules={modules}
-          selected={currentModule.id}
+          active={activeModule.id}
           expanded={expanded}
-          onSelect={selectModule}
+          query={query}
+          setQuery={setQuery}
           close={() => setOpen(false)}
           footer={
-            <button
-              className="workspace-logout"
-              type="button"
-              onClick={logout}
-              disabled={leaving}
-              aria-label="Sair da conta"
-              title="Sair da conta"
-            >
-              <LogOut size={16} />
-            </button>
+            <>
+              <a className="erp-user" href="/gestor/minha-conta/">
+                <span>{user.name.trim().slice(0, 1)}</span>
+                <div>
+                  <strong>{user.name}</strong>
+                  <small>
+                    {user.role === "admin"
+                      ? "Administrador"
+                      : user.role === "atendimento"
+                        ? "Atendimento"
+                        : "Gestor"}
+                  </small>
+                </div>
+              </a>
+              <button
+                className="workspace-logout"
+                type="button"
+                onClick={logout}
+                disabled={leaving}
+                aria-label="Sair da conta"
+                title="Sair da conta"
+              >
+                <LogOut size={16} />
+              </button>
+            </>
           }
         />
-        <div className="workspace-menu-container" hidden={!expanded}>
-          <button
-            className="workspace-mobile-close"
-            type="button"
-            onClick={() => setOpen(false)}
-            aria-label="Fechar menu"
-          >
-            <X size={19} />
-          </button>
-          <WorkspaceMenu
-            module={currentModule}
-            modules={modules}
-            query={query}
-            setQuery={setQuery}
-            close={() => setOpen(false)}
-          />
-        </div>
       </aside>
       <div className="workspace-main" inert={open ? true : undefined}>
         <header className="workspace-header">
@@ -223,11 +235,23 @@ export default function DashboardShell({
               </strong>
             </div>
           </div>
-          <div
-            key={pathname}
-            id="workspace-header-query"
-            className="workspace-header-query"
-          />
+          <button
+            type="button"
+            className="erp-command"
+            onClick={() => {
+              setOpen(window.innerWidth <= 980);
+              setExpanded(true);
+              requestAnimationFrame(() =>
+                sidebarRef.current
+                  ?.querySelector<HTMLInputElement>("input")
+                  ?.focus(),
+              );
+            }}
+            aria-label="Buscar rotina no sistema"
+          >
+            <span>Buscar no sistema…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
         </header>
         {error && (
           <p className="workspace-error" role="alert">
@@ -245,7 +269,6 @@ export default function DashboardShell({
             <span>
               <ShieldCheck size={13} /> Área da equipe
             </span>
-            <PartyMotionControl />
           </div>
         </footer>
       </div>

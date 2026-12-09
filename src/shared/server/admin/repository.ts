@@ -210,7 +210,7 @@ export const adminQuerySchema = z
 export type AdminQuery = z.infer<typeof adminQuerySchema>;
 const selectProduct =
   '\'shopify-\'||variant_id AS id,COALESCE(sku,id) AS sku,name,description,category,vendor,price::text,compare_at_price::text AS "compareAtPrice",currency,image_url AS image,inventory_quantity AS "inventoryQuantity",variant_id AS "shopifyVariantId",site_url AS "siteUrl",updated_at AS "updatedAt"';
-export const ADMIN_PRODUCT_PAGE_SIZE = 20;
+export const ADMIN_PRODUCT_PAGE_SIZE = 8;
 export async function adminProducts(
   input: AdminQuery,
   {
@@ -220,9 +220,17 @@ export async function adminProducts(
 ) {
   const context = await adminContext(view);
   if (context.source === "pending")
-    return { products: [] as AdminProduct[], total: 0, pages: 1, page: 1 };
+    return {
+      products: [] as AdminProduct[],
+      total: 0,
+      pages: 1,
+      page: 1,
+      facets: Object.fromEntries(
+        stockFilters.map((key) => [key, null]),
+      ) as Record<string, number | null>,
+    };
   if (context.source === "json") {
-    const products = (await localProducts()).filter(
+    const baseProducts = (await localProducts()).filter(
       (p) =>
         [p.name, p.sku || p.id, p.vendor]
           .join(" ")
@@ -233,14 +241,29 @@ export async function adminProducts(
         (input.offers !== "1" ||
           (p.price !== undefined &&
             p.compareAtPrice &&
-            moneyToMinor(p.compareAtPrice) > moneyToMinor(p.price))) &&
-        matchesStock(
-          p.inventoryQuantity,
-          input.stock,
-          context.settings.low,
-          context.settings.high,
-        ),
+            moneyToMinor(p.compareAtPrice) > moneyToMinor(p.price))),
     );
+    const products = baseProducts.filter((p) =>
+      matchesStock(
+        p.inventoryQuantity,
+        input.stock,
+        context.settings.low,
+        context.settings.high,
+      ),
+    );
+    const facets = Object.fromEntries(
+      stockFilters.map((key) => [
+        key,
+        baseProducts.filter((p) =>
+          matchesStock(
+            p.inventoryQuantity,
+            key,
+            context.settings.low,
+            context.settings.high,
+          ),
+        ).length,
+      ]),
+    ) as Record<string, number | null>;
     products.sort((a, b) => {
       if (input.sort !== "name_asc") {
         const aTime = a.updatedAt ? Date.parse(a.updatedAt) : NaN;
@@ -266,6 +289,7 @@ export async function adminProducts(
             page * ADMIN_PRODUCT_PAGE_SIZE,
           ),
       total: products.length,
+      facets,
       pages,
       page,
     };
@@ -280,10 +304,11 @@ export async function adminProducts(
     context.settings.low,
     context.settings.high,
   ];
-  const where = `import_id=$1 AND (name ILIKE $2 OR COALESCE(sku,id) ILIKE $2 OR vendor ILIKE $2) AND ($3='%%' OR category ILIKE $3) AND ($4='%%' OR vendor ILIKE $4) AND ($5='0' OR compare_at_price>price)
- AND ${stockSelectionSql}`;
-  const count = await database().query<{ total: string }>(
-    `SELECT count(*)::text AS total FROM catalog_items WHERE ${where}`,
+  const scope = `import_id=$1 AND (name ILIKE $2 OR COALESCE(sku,id) ILIKE $2 OR vendor ILIKE $2) AND ($3='%%' OR category ILIKE $3) AND ($4='%%' OR vendor ILIKE $4) AND ($5='0' OR compare_at_price>price)
+`;
+  const where = `${scope} AND ${stockSelectionSql}`;
+  const count = await database().query<Record<string, string>>(
+    `SELECT count(*) FILTER(WHERE ${stockSelectionSql})::text AS total,${stockFilters.map((key) => `count(*) FILTER(WHERE ${stockSelectionSql.replaceAll("$6", `'${key}'`)})::text AS "${key}"`).join(",")} FROM catalog_items WHERE ${scope}`,
     values,
   );
   const total = Number(count.rows[0].total),
@@ -304,6 +329,9 @@ export async function adminProducts(
       image: p.image || "/assets/images/brand/product-placeholder.svg",
     })),
     total,
+    facets: Object.fromEntries(
+      stockFilters.map((key) => [key, Number(count.rows[0][key])]),
+    ) as Record<string, number | null>,
     pages,
     page,
   };

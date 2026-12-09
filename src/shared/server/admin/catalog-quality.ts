@@ -56,11 +56,22 @@ export async function readCatalogQuality(
     affected: string;
     missing_images: string;
     duplicate_skus: string;
+    issue_counts: Record<string, number>;
   }>(
     `${cte} SELECT count(*)::text AS variants,count(DISTINCT product_id)::text AS products,
     count(*) FILTER(WHERE cardinality(issues)>0)::text AS affected,
     count(*) FILTER(WHERE 'image'=ANY(issues))::text AS missing_images,
     count(*) FILTER(WHERE 'duplicate'=ANY(issues))::text AS duplicate_skus FROM inventory`,
+  );
+  const facets = await db.query<{ counts: Record<string, number> }>(
+    `${cte} SELECT jsonb_build_object('all',count(*) FILTER(WHERE cardinality(issues)>0),${Object.keys(
+      qualityIssues,
+    )
+      .map((key) => `'${key}',count(*) FILTER(WHERE '${key}'=ANY(issues))`)
+      .join(
+        ",",
+      )}) counts FROM inventory i WHERE ($1='' OR i.name ILIKE $1 OR i.sku ILIKE $1)`,
+    [values[0]],
   );
   const counted = await db.query<{ total: string }>(
     `${cte} SELECT count(*)::text AS total FROM inventory i ${where}`,
@@ -86,6 +97,7 @@ export async function readCatalogQuality(
     rows: rows.rows,
     summary: summary.rows[0],
     snapshot: snapshot.rows[0] || null,
+    facets: facets.rows[0].counts,
     page,
     pages,
     total,

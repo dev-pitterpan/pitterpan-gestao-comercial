@@ -17,6 +17,7 @@ import "@shared/styles/admin/infographics.css";
 import "@shared/styles/admin/reference-charts.css";
 import "@shared/styles/admin/order-media.css";
 import "@shared/styles/admin/brand.css";
+import "@shared/styles/admin/erp-suite.css";
 export const metadata = { title: "Central de gestão" };
 export default async function DashboardLayout({
   children,

@@ -168,7 +168,7 @@ export default function CommercialOverview({
           )}
         </>
       )}
-      <div className="workspace-metrics">
+      <div className="erp-value-strip">
         {(data
           ? orderedCards
           : [
@@ -209,7 +209,7 @@ export default function CommercialOverview({
           <Link
             key={label}
             href={href}
-            className={`workspace-metric workspace-metric--${tone}`}
+            className={`erp-value-link erp-value-link--${tone}`}
           >
             <div className="workspace-metric-top">
               <span>

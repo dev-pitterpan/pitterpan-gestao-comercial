@@ -74,11 +74,13 @@ function Photo({
 export function Flags({
   attributes,
   fields,
+  combined,
 }: {
   attributes: ProductAttributes;
+  combined?: ReturnType<typeof productFlags>;
   fields: string[];
 }) {
-  const flags = productFlags(attributes);
+  const flags = combined ?? productFlags(attributes);
   const otherObservation = !flags.discontinued ? attributes.observation : null;
   const otherBlock =
     attributes.blockedFlag &&
@@ -151,22 +153,28 @@ export default function StockTable({
   branches,
   fields,
   observedAt,
+  branchFilter,
 }: {
   rows: Row[];
+  branchFilter: string;
   branches: Branch[];
   fields: string[];
   observedAt: string;
 }) {
   const [selected, setSelected] = useState<Row | null>(null);
-  const branch = (code: string) =>
-    branches.find((b) => b.code === code) ?? { code, name: "Filial importada" };
-  const color = (code: string) =>
-    String(
-      Math.max(
-        0,
-        branches.findIndex((b) => b.code === code),
-      ) % 3,
+  const shownBranches = branchFilter
+    ? branches.filter((branch) => branch.code === branchFilter)
+    : branches;
+  const flagsFor = (row: Row) => {
+    const scope = row.positions.filter(
+      (position) => !branchFilter || position.branch_code === branchFilter,
     );
+    return {
+      discontinued: scope.some((p) => productFlags(p.attributes).discontinued),
+      blocked: scope.some((p) => productFlags(p.attributes).blocked),
+      excluded: scope.some((p) => productFlags(p.attributes).excluded),
+    };
+  };
   return (
     <>
       <div className={styles.tableScroll}>
@@ -174,10 +182,11 @@ export default function StockTable({
           <thead>
             <tr>
               <th>Produto</th>
-              <th>Filial</th>
               <th>Cadastro</th>
               <th>NCM</th>
-              <th>Estoque</th>
+              {shownBranches.map((b) => (
+                <th key={b.code}>{branchName(b)}</th>
+              ))}
               <th>Situação cadastral</th>
             </tr>
           </thead>
@@ -186,11 +195,11 @@ export default function StockTable({
               <tr
                 key={`${row.branch_code}:${row.product_code}`}
                 data-restriction={
-                  productFlags(row.attributes).blocked
+                  flagsFor(row).blocked
                     ? "blocked"
-                    : productFlags(row.attributes).discontinued
+                    : flagsFor(row).discontinued
                       ? "discontinued"
-                      : productFlags(row.attributes).excluded
+                      : flagsFor(row).excluded
                         ? "excluded"
                         : undefined
                 }
@@ -199,7 +208,7 @@ export default function StockTable({
                   <button
                     className={styles.productButton}
                     onClick={() => setSelected(row)}
-                    aria-label={`Ver ficha do produto ${row.product_code} na filial ${row.branch_code}`}
+                    aria-label={`Ver ficha do produto ${row.product_code}`}
                   >
                     <Photo
                       key={row.photo.src}
@@ -225,18 +234,6 @@ export default function StockTable({
                     </span>
                     <ArrowUpRight size={15} />
                   </button>
-                </td>
-                <td data-label="Filial">
-                  <span
-                    className={styles.branch}
-                    data-tone={color(row.branch_code)}
-                  >
-                    <i />
-                    {branchName(branch(row.branch_code))}
-                  </span>
-                  <small className={styles.secondary}>
-                    Filial {row.branch_code}
-                  </small>
                 </td>
                 <td data-label="Cadastro">
                   <strong className={styles.cellTitle}>
@@ -264,19 +261,46 @@ export default function StockTable({
                     </small>
                   )}
                 </td>
-                <td data-label="Estoque">
-                  <strong
-                    className={styles.balance}
-                    data-state={stockStatus(row.balance)}
-                  >
-                    {stockQuantity(row.balance)}
-                  </strong>
-                  <small className={styles.secondary}>
-                    Reservado: {stockQuantity(row.reserved)}
-                  </small>
-                </td>
+                {shownBranches.map((branch) => {
+                  const position = row.positions.find(
+                    (p) => p.branch_code === branch.code,
+                  );
+                  return (
+                    <td
+                      key={branch.code}
+                      data-label={`Estoque · ${branchName(branch)}`}
+                    >
+                      <strong
+                        className={styles.balance}
+                        data-state={
+                          position ? stockStatus(position.balance) : "unknown"
+                        }
+                      >
+                        {position
+                          ? stockQuantity(position.balance)
+                          : "Não importado"}
+                      </strong>
+                      <small className={styles.secondary}>
+                        Reservado:{" "}
+                        {position
+                          ? stockQuantity(position.reserved)
+                          : "Não importado"}
+                      </small>
+                      {position &&
+                        productFlags(position.attributes).blocked && (
+                          <span className={styles.branchBlock}>
+                            <LockKeyhole size={10} /> Bloqueio informado
+                          </span>
+                        )}
+                    </td>
+                  );
+                })}
                 <td data-label="Situação cadastral">
-                  <Flags attributes={row.attributes} fields={fields} />
+                  <Flags
+                    attributes={row.attributes}
+                    fields={fields}
+                    combined={flagsFor(row)}
+                  />
                 </td>
               </tr>
             ))}
@@ -286,6 +310,7 @@ export default function StockTable({
       {selected && (
         <ProductDialog
           row={selected}
+          summaryFlags={flagsFor(selected)}
           branches={branches}
           fields={fields}
           observedAt={observedAt}
@@ -300,9 +325,11 @@ function ProductDialog({
   branches,
   fields,
   observedAt,
+  summaryFlags,
   close,
 }: {
   row: Row;
+  summaryFlags: ReturnType<typeof productFlags>;
   branches: Branch[];
   fields: string[];
   observedAt: string;
@@ -365,7 +392,7 @@ function ProductDialog({
         ["Observação do cadastro", text("observation")],
         ["Bloqueio cadastral informado", text("blockedFlag")],
         [
-          "Quantidade bloqueada",
+          `Quantidade bloqueada · filial ${row.branch_code}`,
           fields.includes("blockedQuantity")
             ? stockQuantity(row.attributes.blockedQuantity ?? null)
             : "Não consultada",
@@ -397,7 +424,11 @@ function ProductDialog({
         <div>
           <span>CADASTRO DO PRODUTO · WINTHOR</span>
           <h2>{row.name || `Produto ${row.product_code}`}</h2>
-          <Flags attributes={row.attributes} fields={fields} />
+          <Flags
+            attributes={row.attributes}
+            fields={fields}
+            combined={summaryFlags}
+          />
         </div>
         <button
           onClick={close}
@@ -469,6 +500,7 @@ function ProductDialog({
                   {stockQuantity(position.balance)}
                 </strong>
                 <small>Reservado: {stockQuantity(position.reserved)}</small>
+                <Flags attributes={position.attributes} fields={fields} />
               </div>
             ))}
           </div>

@@ -1,3 +1,4 @@
+import QuickFilters from "./QuickFilters";
 import AdministrationLink from "./AdministrationLink";
 import Link from "next/link";
 import {
@@ -74,25 +75,21 @@ export default function OverviewCatalog({
         className="workspace-catalog-metrics"
         aria-label="Indicadores do catálogo"
       >
-        {stats.map(({ label, value, detail, icon: Icon, tone, href }) => (
-          <Link
-            href={href}
-            key={label}
-            className={`workspace-catalog-metric workspace-catalog-metric--${tone}${value == null ? " is-unavailable" : ""}`}
-          >
-            <div>
-              <span className={`admin-stat-icon ${tone}`}>
-                <Icon size={21} />
-              </span>
-              <ArrowUpRight size={17} />
-            </div>
-            <span>{label}</span>
-            <strong>{number(value)}</strong>
-            <small>
-              {value == null ? "Disponível após a importação" : detail}
-            </small>
-          </Link>
-        ))}
+        <QuickFilters
+          label="Explorar o catálogo"
+          items={stats.map(({ label, value, href, tone }) => ({
+            key: href,
+            label,
+            count: value ?? null,
+            href,
+            tone:
+              tone === "rose"
+                ? "danger"
+                : tone === "amber"
+                  ? "warning"
+                  : "info",
+          }))}
+        />
       </section>
 
       <div className="workspace-business-grid is-catalog-only reference-catalog-sheet">

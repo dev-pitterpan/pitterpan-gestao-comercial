@@ -113,52 +113,22 @@ export default function PrioritiesOverview({
           <ArrowUpRight size={15} />
         </Link>
       </header>
-      <div className="priority-summary" aria-label="Resumo das pendências">
-        <div className="priority-summary-item is-amber">
-          <span className="priority-summary-icon">
-            <PackageCheck size={19} />
-          </span>
-          <div>
-            <span>Pedidos a preparar</span>
-            <strong>
-              {data ? number(Number(data.counts.preparing)) : "—"}
-            </strong>
-            <small>Em aberto, exceto retiradas prontas</small>
-          </div>
-        </div>
-        <div className="priority-summary-item is-teal">
-          <span className="priority-summary-icon">
-            <Store size={19} />
-          </span>
-          <div>
-            <span>Retiradas prontas</span>
-            <strong>{data ? number(Number(data.counts.ready)) : "—"}</strong>
-            <small>Aguardando o cliente na loja</small>
-          </div>
-        </div>
-        <div className="priority-summary-item is-blue">
-          <span className="priority-summary-icon">
-            <Clock3 size={19} />
-          </span>
-          <div>
-            <span>Pedido mais antigo na fila</span>
-            <strong className="priority-oldest">
-              {!data
-                ? "—"
-                : oldest === null
-                  ? "Fila livre"
-                  : orderAgeLabel(oldest)}
-            </strong>
-            <small>
-              {data?.counts.oldest_at
-                ? `Pedido em ${dateTime(data.counts.oldest_at)}`
-                : data
-                  ? "Nenhuma pendência no histórico"
-                  : "Aguardando confirmação dos dados"}
-            </small>
-          </div>
-        </div>
-      </div>
+      <p className="erp-queue-age">
+        <Clock3 size={14} />
+        <span>
+          Pedido mais antigo:{" "}
+          <strong>
+            {!data
+              ? "Sem confirmação"
+              : oldest === null
+                ? "Fila livre"
+                : orderAgeLabel(oldest)}
+          </strong>
+          {data?.counts.oldest_at
+            ? ` · ${dateTime(data.counts.oldest_at)}`
+            : ""}
+        </span>
+      </p>
       {(!data || !data.sync?.completed_at || stale || data.sync.until_at) && (
         <div className="priority-data-notice" role="status">
           <AlertCircle size={17} />

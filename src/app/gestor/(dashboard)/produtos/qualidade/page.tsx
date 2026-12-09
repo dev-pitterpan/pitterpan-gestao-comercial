@@ -1,5 +1,6 @@
 import AdministrationLink from "@shared/components/admin/AdministrationLink";
 import Link from "next/link";
+import QuickFilters from "@shared/components/admin/QuickFilters";
 import { requireSession } from "@shared/server/auth/session";
 import { database } from "@shared/server/database/client";
 import {
@@ -94,20 +95,25 @@ export default async function QualityPage({
                 </>
               )}
             </div>
-            <div className={styles.cards}>
-              <div className={styles.card}>
-                <small>Variantes com pendências</small>
-                <strong>{data.summary.affected}</strong>
-              </div>
-              <div className={styles.card}>
-                <small>Variantes sem foto principal</small>
-                <strong>{data.summary.missing_images}</strong>
-              </div>
-              <div className={`${styles.card} ${styles.cardAccent}`}>
-                <small>Variantes com SKU repetido</small>
-                <strong>{data.summary.duplicate_skus}</strong>
-              </div>
-            </div>
+            <QuickFilters
+              label="Filtrar pendências do catálogo"
+              items={[
+                ["all", "Todas as pendências"],
+                ...Object.entries(qualityIssues),
+              ].map(([key, label]) => ({
+                key,
+                label,
+                count: data.facets[key],
+                active: issue === key,
+                tone:
+                  key === "duplicate"
+                    ? "danger"
+                    : key === "all"
+                      ? "info"
+                      : "warning",
+                href: `${path}?${new URLSearchParams({ q: value("q"), issue: key })}`,
+              }))}
+            />
             <section className={styles.panel}>
               <div className={styles.intro}>
                 <div>

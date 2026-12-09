@@ -12,7 +12,6 @@ import {
 import AdminSelect from "./AdminSelect";
 import BentoRevenueChart from "./BentoRevenueChart";
 import BentoComposition from "./BentoComposition";
-import BentoActivity from "./BentoActivity";
 import { summaryDailyRows } from "../../lib/admin/sales-summary";
 import { salesPageLink } from "../../lib/admin/sales-links";
 import type { readSales } from "../../server/sales/repository";
@@ -107,7 +106,7 @@ export default function ShopifySummary({
           </Link>
         </BentoComposition>
         <Link
-          className="bento-tile bento-kpi bento-paid"
+          className="erp-summary-link erp-paid"
           href={orders("PAID_ACTIVE")}
         >
           <header>
@@ -126,7 +125,7 @@ export default function ShopifySummary({
           </small>
         </Link>
         <Link
-          className="bento-tile bento-kpi bento-ticket"
+          className="erp-summary-link erp-ticket"
           href={orders("PAID_ACTIVE")}
         >
           <header>
@@ -172,11 +171,6 @@ export default function ShopifySummary({
             </Link>
           </div>
         </section>
-        <BentoActivity
-          key={`activity-${currency}`}
-          rows={rows}
-          currency={currency}
-        />
         <section className="bento-tile bento-statuses">
           <header>
             <div>

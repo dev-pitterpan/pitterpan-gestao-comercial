@@ -650,6 +650,14 @@ test("filtros mantêm fora de linha e bloqueados, contam códigos distintos e co
     await ingestStock(db, token, { action: "finish", id });
     const all = await readWinthorStock(db);
     assert.equal(all.total, 4);
+    assert.equal(all.visibleProducts, 3);
+    assert.equal(all.rows.length, 3);
+    assert.equal(all.summary?.discontinued_products, 1);
+    const shared = all.rows.find((row) => row.product_code === "1")!;
+    assert.deepEqual(
+      shared.positions.map((position) => position.balance),
+      ["1", "0"],
+    );
     assert.equal(all.summary?.products, 3);
     assert.equal(all.summary?.discontinued, 2);
     assert.equal(all.summary?.blocked, 1);

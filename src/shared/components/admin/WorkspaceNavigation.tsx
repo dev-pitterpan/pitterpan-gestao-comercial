@@ -1,6 +1,6 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
-import { useId, type ReactNode } from "react";
+import { useId, useState, useEffect, type ReactNode } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -27,6 +27,7 @@ import {
   X,
   ArrowUpRight,
   LoaderCircle,
+  ChevronDown,
 } from "lucide-react";
 import {
   routineActive,
@@ -121,137 +122,89 @@ function Pending() {
     />
   ) : null;
 }
-export function WorkspaceRail({
+/** One compact, permission-filtered navigation tree for the ERP workspace. */
+export function ErpNavigation({
   modules,
-  selected,
-  expanded,
-  onSelect,
-  close,
-  footer,
-}: {
-  footer?: ReactNode;
-  modules: Workspace[];
-  selected: string;
-  expanded: boolean;
-  onSelect: (id: string) => void;
-  close: () => void;
-}) {
-  return (
-    <div className="workspace-rail">
-      <Link
-        className="workspace-logo"
-        href="/gestor/"
-        onClick={close}
-        aria-label="Pitter Pan · Visão geral"
-      >
-        <img src="/assets/images/brand/pitter-pan-logo.svg" alt="" />
-        <span>PITTER PAN</span>
-      </Link>
-      <nav aria-label="Áreas da gestão">
-        {modules.map((module) => {
-          const Icon = icons[module.icon as keyof typeof icons] || Boxes;
-          return (
-            <button
-              type="button"
-              key={module.id}
-              onClick={() => onSelect(module.id)}
-              className={selected === module.id ? "is-selected" : ""}
-              aria-pressed={selected === module.id}
-              aria-expanded={selected === module.id && expanded}
-              aria-controls="workspace-routines"
-              title={module.title}
-            >
-              <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
-              <span>{module.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-      <div className="workspace-rail-footer">{footer}</div>
-    </div>
-  );
-}
-export function WorkspaceMenu({
-  module,
-  modules,
+  active,
   query,
   setQuery,
   close,
+  expanded,
+  footer,
 }: {
-  module: Workspace;
   modules: Workspace[];
+  active: string;
   query: string;
   setQuery: (value: string) => void;
   close: () => void;
+  expanded: boolean;
+  footer: ReactNode;
 }) {
-  const router = useRouter();
-  const searchHelp = useId();
   const pathname = usePathname() || "/gestor/",
-    params = new URLSearchParams(useSearchParams());
+    params = new URLSearchParams(useSearchParams()),
+    router = useRouter();
+  const [opened, setOpened] = useState<Record<string, boolean>>({
+    [active]: true,
+  });
+  useEffect(
+    () => setOpened((current) => ({ ...current, [active]: true })),
+    [active],
+  );
   const results = query.trim() ? searchRoutines(modules, query) : null;
-  const menuItems =
-    module.id === "sales" ? commercialMenu(module.items) : module.items;
   function entry(item: Routine, context?: string) {
+    const group = commercialModule(item.href),
+      selected = group
+        ? group.id === commercialModule(pathname)?.id
+        : routineActive(item, pathname, params);
     const Icon = icons[item.icon as keyof typeof icons] || Package;
-    const group =
-      !context && module.id === "sales"
-        ? commercialModule(item.href)
-        : undefined;
-    const active = group
-      ? group.id === commercialModule(pathname)?.id
-      : routineActive(item, pathname, params);
     return (
       <Link
         key={item.href}
+        className={`workspace-routine${selected ? " is-active" : ""}`}
         href={
-          group && active
+          group && selected
             ? commercialModuleLink(pathname, params)
             : routineHref(item, params)
         }
-        prefetch={false}
-        onClick={close}
-        className={`workspace-routine${active ? " is-active" : ""}`}
-        aria-current={active ? "page" : undefined}
+        aria-current={selected ? "page" : undefined}
         aria-label={`Rotina ${item.code}: ${item.label}`}
         title={`Rotina ${item.code} · ${item.label}`}
+        prefetch={false}
+        onClick={close}
       >
-        <Icon size={17} strokeWidth={1.6} aria-hidden="true" />
+        <Icon size={16} strokeWidth={1.7} />
         <span>
           <strong className="workspace-routine-label">
-            <span
-              className="workspace-routine-code"
-              aria-label={`Rotina ${item.code}`}
-            >
-              {item.code}
-            </span>
             <span>{item.label}</span>
+            <span className="workspace-routine-code">{item.code}</span>
           </strong>
           {context && <small>{context}</small>}
         </span>
         {item.planned && <small className="workspace-planned">Em breve</small>}
         <Pending />
-        {active && <span className="workspace-active-dot" />}
       </Link>
     );
   }
   return (
-    <div className="workspace-secondary" id="workspace-routines">
-      <div className="workspace-context">
-        <span className="workspace-overline">CENTRAL DE GESTÃO</span>
-        <h2>{module.title}</h2>
-        <p>{module.description}</p>
-      </div>
+    <div className={`erp-navigation${expanded ? "" : " is-compact"}`}>
+      <Link className="erp-wordmark" href="/gestor/" onClick={close}>
+        <span className="erp-monogram">
+          P<span>p</span>
+        </span>
+        <span>
+          PITTER PAN<small>GESTÃO COMERCIAL</small>
+        </span>
+      </Link>
       <div className="workspace-routine-search">
-        <Search size={15} aria-hidden="true" />
+        <Search size={15} />
         <input
           aria-label="Buscar rotina na gestão"
-          placeholder="Nome ou nº da rotina…"
-          aria-describedby={searchHelp}
+          placeholder="Buscar rotina ou código…"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter" && results?.length === 1) {
-              event.preventDefault();
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && results?.length === 1) {
+              e.preventDefault();
               router.push(routineHref(results[0], params));
               close();
             }
@@ -259,63 +212,67 @@ export function WorkspaceMenu({
         />
         {query && (
           <button
-            type="button"
             aria-label="Limpar busca de rotinas"
+            type="button"
             onClick={() => setQuery("")}
           >
             <X size={14} />
           </button>
         )}
       </div>
-      <span id={searchHelp} className="admin-sr-only">
-        Busque por nome ou código. Pressione Enter para abrir quando houver um
-        único resultado.
-      </span>
       <nav
-        className="workspace-routines"
-        aria-label={
-          results
-            ? "Resultados da busca de rotinas"
-            : `Rotinas de ${module.title}`
-        }
+        id="workspace-routines"
+        className="erp-routine-tree"
+        aria-label="Áreas da gestão"
       >
         {results ? (
           <>
-            <p className="workspace-section-label" role="status">
-              {results.length}{" "}
-              {results.length === 1
-                ? "rotina encontrada"
-                : "rotinas encontradas"}
+            <p className="erp-nav-caption" role="status">
+              {results.length} rotinas encontradas
             </p>
             {results.map((item) => entry(item, item.module))}
-            {!results.length && (
-              <p className="workspace-search-empty">
-                Tente outro nome, número de rotina ou área.
-              </p>
-            )}
           </>
         ) : (
-          [...new Set(menuItems.map((item) => item.section))].map((section) => (
-            <section className="workspace-routine-section" key={section}>
-              <h3>{section}</h3>
-              {menuItems
-                .filter((item) => item.section === section)
-                .map((item) => entry(item))}
-            </section>
-          ))
+          modules.map((module) => {
+            const Icon = icons[module.icon as keyof typeof icons] || Boxes;
+            const items =
+              module.id === "sales"
+                ? commercialMenu(module.items)
+                : module.items;
+            return (
+              <section
+                key={module.id}
+                className="erp-nav-section"
+                data-module={module.id}
+              >
+                <button
+                  className="erp-nav-group"
+                  type="button"
+                  onClick={() =>
+                    setOpened((current) => ({
+                      ...current,
+                      [module.id]: !current[module.id],
+                    }))
+                  }
+                  aria-expanded={!!opened[module.id]}
+                  aria-controls={`erp-nav-${module.id}`}
+                  title={module.title}
+                >
+                  <Icon size={18} strokeWidth={1.7} />
+                  <span>
+                    {module.label === "Admin" ? "Administração" : module.label}
+                  </span>
+                  <ChevronDown size={13} />
+                </button>
+                <div id={`erp-nav-${module.id}`} hidden={!opened[module.id]}>
+                  {items.map((item) => entry(item))}
+                </div>
+              </section>
+            );
+          })
         )}
       </nav>
-      <Link
-        className="workspace-catalog-link"
-        href="/gestor/catalogos/"
-        onClick={close}
-      >
-        <BookOpen size={17} />
-        <span>
-          Catálogo digital<small>Seleções para compartilhar</small>
-        </span>
-        <ArrowUpRight size={15} />
-      </Link>
+      <div className="erp-navigation-footer">{footer}</div>
     </div>
   );
 }
