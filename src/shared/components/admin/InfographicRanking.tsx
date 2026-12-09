@@ -2,21 +2,20 @@
 import { useState } from "react";
 import Link from "next/link";
 import TablePagination from "./TablePagination";
-import { infographicPalette as chartPalette } from "../../lib/admin/infographic";
+import { chartPalette } from "../../lib/admin/chart-style";
 import { distribution, chartDomain } from "../../lib/admin/infographic";
-import InfographicRadial from "./InfographicRadial";
-import InfographicBars from "./InfographicBars";
 export type RankingItem = {
   label: string;
   value: number | null;
   detail?: string;
   href?: string;
+  color?: string;
 };
 export default function InfographicRanking({
   items,
   label,
   format,
-  initial = "share",
+  initial = "comparison",
   participation = true,
 }: {
   items: RankingItem[];
@@ -25,21 +24,24 @@ export default function InfographicRanking({
   initial?: "comparison" | "share";
   participation?: boolean;
 }) {
-  const [page, setPage] = useState(0),
+  const [requested, setPage] = useState(1),
     [mode, setMode] = useState(initial);
-  const pages = Math.max(1, Math.ceil(items.length / 6)),
-    safePage = Math.min(page, pages - 1),
-    start = safePage * 6,
-    rows = items.slice(start, start + 6);
-  const shares = distribution(items.map((r) => r.value));
-  const isShare = participation && mode === "share" && shares.valid;
+  const pages = Math.max(1, Math.ceil(items.length / 8)),
+    page = Math.min(requested, pages),
+    start = (page - 1) * 8,
+    rows = items.slice(start, start + 8);
+  const shares = distribution(items.map((row) => row.value)),
+    isShare = participation && mode === "share" && shares.valid;
+  const domain = chartDomain(items.map((row) => row.value));
+  const range = domain.high - domain.low || 1,
+    baseline = isShare ? 0 : (100 * (0 - domain.low)) / range;
   return (
-    <div className="infographic-ranking" role="group" aria-label={label}>
+    <div className="erp-ranking" role="group" aria-label={label}>
       <div className="infographic-tools">
         <span className="infographic-kicker">{label}</span>
         {participation && (
           <div
-            className="infographic-switch"
+            className="erp-chart-switch"
             role="group"
             aria-label="Leitura da distribuição"
           >
@@ -48,86 +50,102 @@ export default function InfographicRanking({
               aria-pressed={!isShare}
               onClick={() => setMode("comparison")}
             >
-              Colunas
+              Valores
             </button>
             <button
               type="button"
               aria-pressed={isShare}
-              onClick={() => setMode("share")}
               disabled={!shares.valid}
+              onClick={() => setMode("share")}
             >
-              Leque
+              Participação
             </button>
           </div>
         )}
       </div>
       {!items.length ? (
         <p className="infographic-empty">Nenhum resultado disponível.</p>
-      ) : isShare ? (
-        <InfographicRadial
-          items={rows.map((item, index) => ({
-            ...item,
-            color: chartPalette[(start + index) % chartPalette.length],
-          }))}
-          variant="fan"
-          extent={Math.max(0, ...items.map((item) => item.value ?? 0))}
-          total={shares.total}
-          label="Participação nos grupos retornados"
-          format={format}
-        />
       ) : (
-        <div>
-          <InfographicBars
-            key={start}
-            items={rows}
-            format={format}
-            offset={start}
-            domain={chartDomain(items.map((item) => item.value))}
-          />
-          <ol className="reference-bar-legend" start={start + 1}>
-            {rows.map((item, i) => (
-              <li key={`${start + i}-${item.label}`}>
-                <span className="infographic-rank-index">
-                  {String(start + i + 1).padStart(2, "0")}
-                </span>
-                <div>
-                  <div className="infographic-rank-title">
-                    {item.href ? (
-                      <Link href={item.href}>{item.label}</Link>
-                    ) : (
-                      <span>{item.label}</span>
-                    )}
-                    <strong>{format(item.value)}</strong>
-                  </div>
-                  <small>
-                    {item.detail ??
-                      (item.value === null
-                        ? "Sem dados"
-                        : shares.shares[start + i] === null
-                          ? "Valor informado"
-                          : `${shares.shares[start + i]!.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% dos grupos retornados`)}
-                  </small>
+        <ol start={start + 1} className="erp-ranking-list">
+          {rows.map((item, index) => {
+            const share = shares.shares[start + index],
+              position =
+                item.value === null
+                  ? null
+                  : isShare
+                    ? (share ?? 0)
+                    : (100 * (item.value - domain.low)) / range;
+            return (
+              <li
+                key={`${start + index}-${item.label}`}
+                tabIndex={0}
+                title={`${item.label}: ${format(item.value)}`}
+              >
+                <div className="erp-ranking-label">
+                  <span className="erp-ranking-number">
+                    {String(start + index + 1).padStart(2, "0")}
+                  </span>
+                  {item.href ? (
+                    <Link href={item.href}>{item.label}</Link>
+                  ) : (
+                    <span>{item.label}</span>
+                  )}
+                  <strong>
+                    {isShare && share !== null
+                      ? `${share.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`
+                      : format(item.value)}
+                  </strong>
                 </div>
+                <div className="erp-ranking-track" aria-hidden="true">
+                  <i
+                    className="erp-ranking-baseline"
+                    style={{ left: `${baseline}%` }}
+                  />
+                  {position !== null && (
+                    <i
+                      className="erp-ranking-fill"
+                      style={{
+                        left: `${Math.min(position, baseline)}%`,
+                        width: `${Math.abs(position - baseline)}%`,
+                        background:
+                          (item.value ?? 0) < 0
+                            ? "var(--erp-danger)"
+                            : item.color ||
+                              chartPalette[
+                                (start + index) % chartPalette.length
+                              ],
+                      }}
+                    />
+                  )}
+                </div>
+                <small>
+                  {item.detail ||
+                    (item.value === null
+                      ? "Sem dados"
+                      : isShare
+                        ? format(item.value)
+                        : !participation || share === null
+                          ? "Valor informado"
+                          : `${share.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% dos grupos retornados`)}
+                </small>
               </li>
-            ))}
-          </ol>
-        </div>
+            );
+          })}
+        </ol>
       )}
-      {items.length > 6 && (
+      {items.length > 8 && (
         <TablePagination
           label="Páginas dos grupos do gráfico"
-          page={safePage + 1}
+          page={page}
           pages={pages}
-          range={`${start + 1}–${Math.min(start + 6, items.length)} de ${items.length} grupos`}
-          onPageChange={(page) => setPage(page - 1)}
+          range={`${start + 1}–${Math.min(start + 8, items.length)} de ${items.length} grupos`}
+          onPageChange={setPage}
         />
       )}
       <p className="infographic-note">
         {participation
-          ? isShare
-            ? "A área de cada setor representa o valor. Percentuais usam todos os grupos retornados, não o catálogo inteiro nem outras páginas da fonte."
-            : "Picos comparados na mesma escala entre páginas. Percentuais usam todos os grupos retornados nesta consulta."
-          : "Comprimentos comparados na mesma escala; valores ausentes não são zero."}
+          ? "Escala compartilhada entre páginas. Percentuais usam todos os grupos retornados; valores ausentes permanecem sem dados."
+          : "Escala compartilhada entre páginas. Valores ausentes permanecem sem dados; esta métrica não representa uma participação."}
       </p>
     </div>
   );

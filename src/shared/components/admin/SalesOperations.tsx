@@ -139,7 +139,7 @@ export default function SalesOperations({
               return (
                 <div
                   key={t.currency}
-                  className="admin-stats sales-operations-stats"
+                  className="erp-operation-filters sales-operations-stats"
                 >
                   {salesOverviewCards(filters).map((card) => {
                     const metrics = {
@@ -162,7 +162,7 @@ export default function SalesOperations({
                     }[card.key];
                     return (
                       <Link
-                        className="admin-stat admin-stat--blue"
+                        className="erp-operation-filter"
                         href={card.href}
                         key={card.label}
                       >

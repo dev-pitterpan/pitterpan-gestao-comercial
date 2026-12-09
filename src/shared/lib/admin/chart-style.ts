@@ -2,8 +2,8 @@ import { brandColors } from "./brand-colors.ts";
 /** Series use the management identity; labels preserve their business meaning. */
 export const chartColors = {
   blue: brandColors.navy,
-  teal: brandColors.blue,
-  green: brandColors.steel,
+  teal: brandColors.success,
+  green: "#8b5cf6",
   amber: brandColors.warning,
   coral: brandColors.coral,
   slate: brandColors.slate,

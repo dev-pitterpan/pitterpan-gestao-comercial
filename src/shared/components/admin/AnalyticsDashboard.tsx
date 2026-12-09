@@ -272,7 +272,7 @@ export default function AnalyticsDashboard({
             </p>
             {data && (
               <section
-                className="analytics-kpis"
+                className="erp-analytics-values"
                 aria-label="Resumo do período"
               >
                 {[
@@ -309,7 +309,7 @@ export default function AnalyticsDashboard({
                       : null;
                   return (
                     <article
-                      className={`analytics-kpi analytics-kpi--${k.tone}`}
+                      className={`erp-analytics-value erp-analytics-value--${k.tone}`}
                       key={k.key}
                       title={k.hint}
                     >

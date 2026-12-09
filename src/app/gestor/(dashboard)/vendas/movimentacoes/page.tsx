@@ -99,16 +99,16 @@ export default async function MovementsPage({
                   <h2>Movimentações em {row.currency}</h2>
                   <p>{row.movements} transações no período selecionado</p>
                 </div>
-                <div className={styles.cards}>
-                  <div className={styles.card}>
+                <div className="erp-value-strip">
+                  <div className="erp-value-readout">
                     <small>Recebimentos processados</small>
                     <strong>{price(row.received, row.currency)}</strong>
                   </div>
-                  <div className={`${styles.card} ${styles.cardAccent}`}>
+                  <div className="erp-value-readout is-danger">
                     <small>Reembolsos processados</small>
                     <strong>{price(row.refunded, row.currency)}</strong>
                   </div>
-                  <div className={styles.card}>
+                  <div className="erp-value-readout">
                     <small>Saldo das movimentações</small>
                     <strong>{price(row.net, row.currency)}</strong>
                   </div>

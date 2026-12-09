@@ -1,3 +1,4 @@
+import QuickFilters from "@shared/components/admin/QuickFilters";
 import Link from "next/link";
 import {
   Boxes,
@@ -68,13 +69,6 @@ export default async function WinthorStockPage({
     return `${path}?${next}`;
   };
   const selectedBranch = snapshot?.branches.find((b) => b.code === branch);
-  const stockOptions = [
-    ["", "Todos", summary?.positions],
-    ["positive", "Saldo positivo", summary?.positive],
-    ["zero", "Saldo zero", summary?.zero],
-    ["negative", "Negativo", summary?.negative],
-    ["unknown", "Não informado", summary?.unknown],
-  ] as const;
   return (
     <>
       <PageHeading
@@ -88,7 +82,6 @@ export default async function WinthorStockPage({
               branches={snapshot.branches}
               branch={branch}
               stock={stock}
-              situation={situation}
             />
           ) : undefined
         }
@@ -141,68 +134,6 @@ export default async function WinthorStockPage({
                 Somente consulta
               </span>
             </div>
-            <div className={styles.summaryGrid}>
-              <div className={styles.metric} data-tone="primary">
-                <Package size={21} />
-                <span>Produtos nesta seleção</span>
-                <strong>{count(data.visibleProducts)}</strong>
-                <small>Códigos distintos nas filiais</small>
-              </div>
-              <div className={styles.metric}>
-                <Boxes size={21} />
-                <span>Posições nesta seleção</span>
-                <strong>{count(data.total)}</strong>
-                <small>
-                  {selectedBranch
-                    ? selectedBranch.name
-                    : "Produto por filial · sem somar unidades"}
-                </small>
-              </div>
-              <Link
-                href={href({
-                  situation: situation === "discontinued" ? "" : "discontinued",
-                })}
-                className={styles.metric}
-                data-active={situation === "discontinued"}
-                data-tone="warm"
-              >
-                <Tag size={20} />
-                <span>Fora de linha</span>
-                <strong>
-                  {fields.includes("observation")
-                    ? count(summary?.discontinued ?? 0)
-                    : "—"}
-                </strong>
-                <small>
-                  {fields.includes("observation")
-                    ? "Posições na busca e nas filiais"
-                    : "Cadastro aguardando nova leitura"}
-                </small>
-              </Link>
-              <Link
-                href={href({
-                  situation: situation === "blocked" ? "" : "blocked",
-                })}
-                className={styles.metric}
-                data-active={situation === "blocked"}
-                data-tone="danger"
-              >
-                <LockKeyhole size={20} />
-                <span>Com bloqueio informado</span>
-                <strong>
-                  {fields.includes("blockedFlag") ||
-                  fields.includes("blockedQuantity")
-                    ? count(summary?.blocked ?? 0)
-                    : "—"}
-                </strong>
-                <small>
-                  {fields.includes("blockedFlag") ||
-                  fields.includes("blockedQuantity")
-                    ? "Posições na busca e nas filiais"
-                    : "Bloqueios ainda não consultados"}
-                </small>
-              </Link>
-            </div>
             {session.role === "admin" &&
               (!snapshot.connector_version ||
                 /^1\.0\./.test(snapshot.connector_version)) && (
@@ -243,11 +174,18 @@ export default async function WinthorStockPage({
             <section className={styles.panel}>
               <div className={styles.panelHeading}>
                 <div>
-                  <h2>Posições de estoque</h2>
+                  <h2>Produtos por filial</h2>
                   <p>
-                    {count(data.total)} posições encontradas · clique no produto
-                    para abrir a ficha
+                    {count(data.visibleProducts)} produtos · {count(data.total)}{" "}
+                    posições nas filiais selecionadas · clique para abrir a
+                    ficha
                   </p>
+                  {stock && (
+                    <p>
+                      Produtos selecionados pelo saldo; as colunas preservam os
+                      saldos de cada filial importada.
+                    </p>
+                  )}
                 </div>
                 <form action={path} className={styles.search}>
                   <Search size={16} />
@@ -271,19 +209,45 @@ export default async function WinthorStockPage({
                   </button>
                 </form>
               </div>
-              <nav className={styles.tabs} aria-label="Filtrar por saldo">
-                {stockOptions.map(([key, label, total]) => (
-                  <Link
-                    key={key}
-                    href={href({ stock: key })}
-                    aria-current={stock === key ? "page" : undefined}
-                    data-state={key || "all"}
-                  >
-                    {label}
-                    <b>{count(total ?? 0)}</b>
-                  </Link>
-                ))}
-              </nav>
+              <QuickFilters
+                label="Filtrar situação cadastral"
+                items={[
+                  ["", "Todos", summary?.products, "info"],
+                  [
+                    "discontinued",
+                    "Fora de linha",
+                    fields.includes("observation")
+                      ? summary?.discontinued_products
+                      : null,
+                    "warning",
+                  ],
+                  [
+                    "blocked",
+                    "Bloqueio informado",
+                    fields.some((f) =>
+                      ["blockedFlag", "blockedQuantity"].includes(f),
+                    )
+                      ? summary?.blocked_products
+                      : null,
+                    "danger",
+                  ],
+                  [
+                    "excluded",
+                    "Excluídos",
+                    fields.includes("excludedAt")
+                      ? summary?.excluded_products
+                      : null,
+                    "neutral",
+                  ],
+                ].map(([key, label, total, tone]) => ({
+                  key: String(key),
+                  label: String(label),
+                  count: total as number | null,
+                  active: situation === key,
+                  tone: tone as "info" | "warning" | "danger" | "neutral",
+                  href: href({ situation: String(key) }),
+                }))}
+              />
               {(q || branch || situation) && (
                 <div className={styles.activeFilters}>
                   {q && (
@@ -318,6 +282,7 @@ export default async function WinthorStockPage({
                   rows={data.rows}
                   branches={snapshot.branches}
                   fields={fields}
+                  branchFilter={branch}
                   observedAt={String(snapshot.observed_at)}
                 />
               ) : (
@@ -333,7 +298,7 @@ export default async function WinthorStockPage({
                 <Pagination
                   page={data.page}
                   pages={data.pages}
-                  total={data.total}
+                  total={data.visibleProducts}
                   base={path}
                   params={{ q, branch, stock, situation }}
                 />

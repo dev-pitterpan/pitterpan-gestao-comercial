@@ -332,13 +332,17 @@ export async function readWinthorStock(
       blocked: number;
       excluded: number;
       with_ncm: number;
+      discontinued_products: number;
+      blocked_products: number;
+      excluded_products: number;
     }>(
       `SELECT count(*)::int positions,count(DISTINCT product_code)::int products,
       count(*) FILTER(WHERE balance>0)::int positive,count(*) FILTER(WHERE balance=0)::int zero,
       count(*) FILTER(WHERE balance<0)::int negative,count(*) FILTER(WHERE balance IS NULL)::int unknown,
       count(*) FILTER(WHERE ${discontinued})::int discontinued,count(*) FILTER(WHERE ${blocked})::int blocked,
+      count(DISTINCT product_code) FILTER(WHERE ${discontinued})::int discontinued_products,count(DISTINCT product_code) FILTER(WHERE ${blocked})::int blocked_products,count(DISTINCT product_code) FILTER(WHERE ${excluded})::int excluded_products,
       count(*) FILTER(WHERE ${excluded})::int excluded,count(*) FILTER(WHERE nullif(attributes->>'ncm','') IS NOT NULL)::int with_ncm
-    FROM pitterpan_winthor_stock WHERE ${scope}`,
+    FROM pitterpan_winthor_stock WHERE ${scope} AND (${stockFilters[filters.stock ?? ""] ?? "true"})`,
       values,
     )
   ).rows[0];
@@ -350,7 +354,7 @@ export async function readWinthorStock(
   ).rows[0];
   const total = Number(totals.total),
     visibleProducts = Number(totals.products);
-  const pages = Math.max(1, Math.ceil(total / 8)),
+  const pages = Math.max(1, Math.ceil(visibleProducts / 8)),
     page = Math.min(pages, Math.max(1, Math.trunc(requestedPage) || 1));
   const rows = (
     await db.query<{
@@ -363,7 +367,7 @@ export async function readWinthorStock(
       reserved: string | null;
       attributes: ProductAttributes;
     }>(
-      `SELECT branch_code,product_code,name,barcode,unit,balance::text,reserved::text,attributes FROM pitterpan_winthor_stock WHERE ${where} ORDER BY name,product_code,branch_code LIMIT 8 OFFSET $4`,
+      `SELECT * FROM (SELECT DISTINCT ON(product_code) branch_code,product_code,name,barcode,unit,balance::text,reserved::text,attributes FROM pitterpan_winthor_stock WHERE ${where} ORDER BY product_code,branch_code) products ORDER BY name,product_code LIMIT 8 OFFSET $4`,
       [...values, (page - 1) * 8],
     )
   ).rows;
@@ -375,8 +379,9 @@ export async function readWinthorStock(
       branch_code: string;
       balance: string | null;
       reserved: string | null;
+      attributes: ProductAttributes;
     }>(
-      "SELECT product_code,branch_code,balance::text,reserved::text FROM pitterpan_winthor_stock WHERE import_id=$1 AND product_code=ANY($2::text[]) ORDER BY branch_code",
+      "SELECT product_code,branch_code,balance::text,reserved::text,attributes FROM pitterpan_winthor_stock WHERE import_id=$1 AND product_code=ANY($2::text[]) ORDER BY branch_code",
       [snapshot.id, codes],
     ),
   ]);

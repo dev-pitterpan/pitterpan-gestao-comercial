@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 
-/** Controlled commercial filters belong to the system header, beside the routine identity. */
+/** Controlled filters share the toolbar below the current routine heading. */
 export default function WorkspaceQueryControls({
   children,
 }: {

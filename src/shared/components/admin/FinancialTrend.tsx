@@ -64,6 +64,7 @@ export default function FinancialTrend({
   period: "day" | "week";
 }) {
   const weekly = period === "week";
+  const [view, setView] = useState<"line" | "bars">("line");
   const plot = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsType | null>(null);
   const [index, setIndex] = useState<number | null>(null);
@@ -95,50 +96,68 @@ export default function FinancialTrend({
     const palette = getComputedStyle(plot.current);
     const current = palette.getPropertyValue("--brand-series").trim();
     const priorFill = palette.getPropertyValue("--financial-prior-fill").trim();
-    const series: (BarSeriesOption | LineSeriesOption)[] = weekly
-      ? [
-          {
-            name: currentLabel,
-            type: "line",
-            data: points.map(({ value }) => value),
-            smooth: 0.36,
-            smoothMonotone: "x",
-            connectNulls: false,
-            itemStyle: {
-              color: current,
-              borderColor: "#fff",
-              borderWidth: 1.5,
+    const series: (BarSeriesOption | LineSeriesOption)[] =
+      view === "line"
+        ? [
+            {
+              name: currentLabel,
+              type: "line",
+              data: points.map(({ value }) => value),
+              smooth: false,
+              smoothMonotone: "x",
+              connectNulls: false,
+              itemStyle: {
+                color: current,
+                borderColor: "#fff",
+                borderWidth: 1.5,
+              },
+              lineStyle: {
+                color: current,
+                width: 2.5,
+                cap: "round",
+                join: "round",
+              },
+              areaStyle: {
+                color: new graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: "#4f46e51a" },
+                  { offset: 1, color: "#4f46e500" },
+                ]),
+                origin: 0,
+              },
+              showSymbol: points.length <= 12 || hasIsolatedPoints(points),
+              symbol: "circle",
+              symbolSize: 8,
+              emphasis: { scale: true },
             },
-            lineStyle: {
-              color: current,
-              width: 3,
-              cap: "round",
-              join: "round",
-            },
-            areaStyle: {
+            ...(comparison
+              ? [
+                  {
+                    name: previousLabel,
+                    type: "line" as const,
+                    data: comparison.map((p) => p.value),
+                    connectNulls: false,
+                    showSymbol: false,
+                    lineStyle: {
+                      color: priorFill,
+                      width: 2,
+                      type: "dashed" as const,
+                    },
+                    itemStyle: { color: priorFill },
+                  },
+                ]
+              : []),
+          ]
+        : [
+            columns(points, currentLabel, {
               color: new graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: "#315bd72f" },
-                { offset: 1, color: "#315bd703" },
+                { offset: 0, color: current },
+                { offset: 1, color: "#7894e7" },
               ]),
-              origin: 0,
-            },
-            showSymbol: points.length <= 12 || hasIsolatedPoints(points),
-            symbol: "circle",
-            symbolSize: 8,
-            emphasis: { scale: true },
-          },
-        ]
-      : [
-          columns(points, currentLabel, {
-            color: new graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: current },
-              { offset: 1, color: "#7894e7" },
-            ]),
-          }),
-          ...(comparison
-            ? [columns(comparison, previousLabel, { color: priorFill })]
-            : []),
-        ];
+            }),
+            ...(comparison
+              ? [columns(comparison, previousLabel, { color: priorFill })]
+              : []),
+          ];
     const grid = palette.getPropertyValue("--brand-line").trim();
     const muted = palette.getPropertyValue("--brand-muted").trim();
     const ink = palette.getPropertyValue("--brand-ink").trim();
@@ -182,12 +201,13 @@ export default function FinancialTrend({
           textStyle: { color: "#fff", fontSize: 12, lineHeight: 20 },
           shadowBlur: 12,
           shadowColor: "#14233c2b",
-          axisPointer: weekly
-            ? {
-                type: "line",
-                lineStyle: { color: current, opacity: 0.5, type: "dashed" },
-              }
-            : { type: "shadow", shadowStyle: { color: "#315bd710" } },
+          axisPointer:
+            view === "line"
+              ? {
+                  type: "line",
+                  lineStyle: { color: current, opacity: 0.5, type: "dashed" },
+                }
+              : { type: "shadow", shadowStyle: { color: "#315bd710" } },
           formatter: (
             parameters: { dataIndex: number } | { dataIndex: number }[],
           ) => {
@@ -212,7 +232,7 @@ export default function FinancialTrend({
       },
       { notMerge: true },
     );
-  }, [points, comparison, format, weekly]);
+  }, [points, comparison, format, weekly, view]);
 
   function summarize(point: Point) {
     return `${point.label} · ${point.value === null ? "Sem dados" : format.format(point.value)}`;
@@ -227,20 +247,43 @@ export default function FinancialTrend({
 
   return (
     <div className="financial-trend" data-period={period}>
-      <div className="financial-trend-legend">
-        <span>
-          <i aria-hidden="true" /> Período selecionado
-        </span>
-        {previous && (
-          <label>
-            <input
-              type="checkbox"
-              checked={compare}
-              onChange={(event) => setCompare(event.target.checked)}
-            />
-            <i aria-hidden="true" /> Comparar período anterior
-          </label>
-        )}
+      <div className="erp-chart-controls">
+        <div
+          className="erp-chart-switch"
+          role="group"
+          aria-label="Visualização da evolução"
+        >
+          {(
+            [
+              ["line", "Linha"],
+              ["bars", "Colunas"],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => setView(value)}
+              aria-pressed={view === value}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="financial-trend-legend">
+          <span>
+            <i aria-hidden="true" /> Período selecionado
+          </span>
+          {previous && (
+            <label>
+              <input
+                type="checkbox"
+                checked={compare}
+                onChange={(event) => setCompare(event.target.checked)}
+              />
+              <i aria-hidden="true" /> Comparar período anterior
+            </label>
+          )}
+        </div>
       </div>
       <div
         className="financial-trend-interactive"
@@ -285,6 +328,39 @@ export default function FinancialTrend({
       >
         <div ref={plot} className="financial-trend-plot" aria-hidden="true" />
       </div>
+      <details className="erp-chart-data">
+        <summary>Consultar dados do gráfico</summary>
+        <div className="admin-table-scroll">
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th>Período</th>
+                <th>Selecionado · {currency}</th>
+                {comparison && <th>Anterior · {currency}</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {points.map((point, i) => (
+                <tr key={i}>
+                  <td>{point.label}</td>
+                  <td>
+                    {point.value === null
+                      ? "Sem dados"
+                      : format.format(point.value)}
+                  </td>
+                  {comparison && (
+                    <td>
+                      {comparison[i]?.value == null
+                        ? "Sem dados"
+                        : format.format(comparison[i].value!)}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
       <p className="financial-trend-reading" role="status">
         {selected
           ? `${summarize(selected)}${earlier ? ` / Anterior: ${summarize(earlier)}` : ""}`

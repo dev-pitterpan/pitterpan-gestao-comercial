@@ -37,8 +37,19 @@ export function PageHeading({
         </div>
         {action && <div className="admin-page-heading-controls">{action}</div>}
       </header>
-      {filters && <WorkspaceQueryControls>{filters}</WorkspaceQueryControls>}
-      <ContentCategories action={navigationAction} />
+      <div
+        id="workspace-header-query"
+        className="workspace-header-query erp-query-toolbar"
+      />
+      {(filters || navigationAction) && (
+        <WorkspaceQueryControls>
+          {filters}
+          {navigationAction && (
+            <div className="erp-query-actions">{navigationAction}</div>
+          )}
+        </WorkspaceQueryControls>
+      )}
+      <ContentCategories />
     </>
   );
 }

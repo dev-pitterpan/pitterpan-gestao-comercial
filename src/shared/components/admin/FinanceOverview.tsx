@@ -199,13 +199,9 @@ export default function FinanceOverview({
             />
           )}
         </div>
-        <div className="finance-kpis">
+        <div className="erp-value-strip">
           {cards.map((card) => (
-            <Link
-              key={card.label}
-              href={card.href}
-              className="finance-kpi finance-kpi--blue analytics-executive-kpi"
-            >
+            <Link key={card.label} href={card.href} className="erp-value-link">
               <span>
                 {card.label}
                 <ArrowUpRight size={15} aria-hidden="true" />
@@ -308,7 +304,7 @@ export default function FinanceOverview({
           />
         )}
       </div>
-      <div className="finance-kpis">
+      <div className="erp-value-strip">
         {[
           {
             key: "received",
@@ -341,7 +337,10 @@ export default function FinanceOverview({
             tone: "gold",
           },
         ].map(({ key, label, hint, Icon, tone }) => (
-          <article key={key} className={`finance-kpi finance-kpi--${tone}`}>
+          <article
+            key={key}
+            className={`erp-value-readout ${tone === "rose" ? "is-danger" : ""}`}
+          >
             <span>
               <Icon size={17} />
               {label}

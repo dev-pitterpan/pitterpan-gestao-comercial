@@ -22,12 +22,10 @@ export default function StockFilters({
   branches,
   branch,
   stock,
-  situation,
 }: {
   branches: { code: string; name: string }[];
   branch: string;
   stock: string;
-  situation: string;
 }) {
   const path = usePathname(),
     router = useRouter(),
@@ -60,17 +58,6 @@ export default function StockFilters({
         ["zero", "Saldo zero"],
         ["negative", "Saldo negativo"],
         ["unknown", "Saldo não informado"],
-      ],
-    },
-    {
-      key: "situation",
-      label: "Cadastro",
-      value: situation,
-      options: [
-        ["", "Todas as situações"],
-        ["discontinued", "Fora de linha"],
-        ["blocked", "Com bloqueio informado"],
-        ["excluded", "Excluídos no cadastro"],
       ],
     },
   ];

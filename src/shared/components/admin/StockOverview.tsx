@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import InfographicRadial from "./InfographicRadial";
+import InfographicRanking from "./InfographicRanking";
 import { chartColors } from "../../lib/admin/chart-style";
-import { useState } from "react";
 import type { AdminSummary } from "../../server/admin/repository";
 
 const number = (value: number) => value.toLocaleString("pt-BR");
@@ -14,7 +13,6 @@ export default function StockOverview({
   summary: AdminSummary | null;
   low: number;
 }) {
-  const [selected, setSelected] = useState<number | null>(null);
   if (!summary)
     return (
       <p className="admin-inline-note">
@@ -28,13 +26,13 @@ export default function StockOverview({
         0,
         summary.variants - summary.low - summary.out - summary.unknown,
       ),
-      color: "#6999bd",
+      color: chartColors.teal,
       href: "/gestor/estoque/?stock=above",
     },
     {
       label: "Estoque baixo",
       value: summary.low,
-      color: "#286da8",
+      color: chartColors.amber,
       href: "/gestor/estoque/?stock=low",
     },
     {
@@ -50,29 +48,19 @@ export default function StockOverview({
       href: "/gestor/estoque/?stock=unknown",
     },
   ];
-  const current = selected === null ? null : segments[selected];
   return (
     <div className="infographic-stock">
-      <InfographicRadial
+      <InfographicRanking
         items={segments}
-        total={summary.variants}
-        label="Distribuição das variantes por situação do estoque"
-        format={(value) => (value === null ? "—" : number(value))}
-        selected={selected}
-        onSelect={setSelected}
+        label="Variantes por situação de estoque"
+        format={(value) => (value === null ? "Não informado" : number(value))}
       />
       <p className="admin-inline-note">
         Baixo: de 1 a {low} unidades por variante. Quantidades da última
         publicação do catálogo.
       </p>
-      <Link
-        className="admin-text-link"
-        href={current?.href || "/gestor/estoque/"}
-      >
-        {current
-          ? `Conferir: ${current.label.toLowerCase()}`
-          : "Explorar estoque completo"}{" "}
-        →
+      <Link className="admin-text-link" href="/gestor/estoque/">
+        Explorar estoque completo →
       </Link>
     </div>
   );

@@ -5,7 +5,6 @@ import { ArrowUpRight } from "lucide-react";
 import AdminSelect from "./AdminSelect";
 import BentoRevenueChart from "./BentoRevenueChart";
 import BentoComposition from "./BentoComposition";
-import BentoActivity from "./BentoActivity";
 import { summaryDailyRows } from "../../lib/admin/sales-summary";
 import { salesPageLink } from "../../lib/admin/sales-links";
 import type { readCommercialOverview } from "../../server/sales/repository";
@@ -118,11 +117,6 @@ export default function BentoPerformance({
             <p>Sem produtos vendidos no período.</p>
           )}
         </section>
-        <BentoActivity
-          key={`calendar-${currency}`}
-          rows={rows}
-          currency={currency}
-        />
       </div>
     </section>
   );

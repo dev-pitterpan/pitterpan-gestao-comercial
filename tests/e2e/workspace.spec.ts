@@ -148,7 +148,7 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     page.getByRole("heading", { name: "Estoque por loja", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Posições de estoque", exact: true }).or(
+    page.getByRole("heading", { name: "Produtos por filial", exact: true }).or(
       page.getByRole("heading", {
         name: "Aguardando a primeira leitura do WinThor",
         exact: true,
@@ -157,7 +157,7 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   ).toBeVisible();
   const hadSnapshot =
     (await page
-      .getByRole("heading", { name: "Posições de estoque", exact: true })
+      .getByRole("heading", { name: "Produtos por filial", exact: true })
       .count()) > 0;
   await expect(
     page.getByRole("button", {
@@ -222,7 +222,7 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
         action: "start",
         id,
         observedAt: new Date().toISOString(),
-        expectedRows: 9,
+        expectedRows: 26,
         connectorVersion: "1.1.0",
         metadataFields: [
           "ncm",
@@ -232,7 +232,11 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
           "blockedQuantity",
           "excludedAt",
         ],
-        branches: [{ code: "03", name: "Filial sintética" }],
+        branches: [
+          { code: "01", name: "Floresta" },
+          { code: "03", name: "Iririú" },
+          { code: "04", name: "América" },
+        ],
       })
     ).status(),
   ).toBe(200);
@@ -241,7 +245,7 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   await expect(
     page.getByRole("heading", {
       name: hadSnapshot
-        ? "Posições de estoque"
+        ? "Produtos por filial"
         : "Aguardando a primeira leitura do WinThor",
       exact: true,
     }),
@@ -272,13 +276,30 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   rows[0].attributes.observation = "FL";
   rows[1].attributes.blockedQuantity = "2";
   rows[2].attributes.excludedAt = "2026-01-01";
-  expect((await send({ action: "batch", id, batch: 0, rows })).status()).toBe(
-    200,
-  );
+  const matrixRows = [
+    ...rows,
+    ...rows.map((row) => ({
+      ...row,
+      branch: "01",
+      balance: row.product === "1" ? "0" : row.product === "2" ? "4.25" : "8",
+      attributes: { ...row.attributes, blockedQuantity: null },
+    })),
+    ...rows
+      .filter((row) => row.product !== "1")
+      .map((row) => ({
+        ...row,
+        branch: "04",
+        balance: row.product === "2" ? "-2" : "3",
+        attributes: { ...row.attributes, blockedQuantity: null },
+      })),
+  ];
+  expect(
+    (await send({ action: "batch", id, batch: 0, rows: matrixRows })).status(),
+  ).toBe(200);
   expect((await send({ action: "finish", id })).status()).toBe(200);
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Posições de estoque", exact: true }),
+    page.getByRole("heading", { name: "Produtos por filial", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByText("12,123456", { exact: true }).first(),
@@ -297,13 +318,19 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   ).toBeVisible();
   const missingRow = page.getByRole("row").filter({
     has: page.getByRole("button", {
-      name: "Ver ficha do produto 1 na filial 03",
+      name: "Ver ficha do produto 1",
       exact: true,
     }),
   });
-  await expect(missingRow.locator('td[data-label="Estoque"]')).toContainText(
-    "Não informado",
-  );
+  await expect(
+    missingRow.locator('td[data-label="Estoque · Iririú"]'),
+  ).toContainText("Não informado");
+  await expect(
+    missingRow.locator('td[data-label="Estoque · Floresta"] strong'),
+  ).toHaveText("0");
+  await expect(
+    missingRow.locator('td[data-label="Estoque · América"] strong'),
+  ).toHaveText("Não importado");
   await expect(missingRow.locator("img")).toHaveAttribute(
     "src",
     /cdn\.shopify\.com\/test-product\.png/,
@@ -328,7 +355,7 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     fullPage: false,
   });
   const product = page.getByRole("button", {
-    name: "Ver ficha do produto 2 na filial 03",
+    name: "Ver ficha do produto 2",
     exact: true,
   });
   await product.click();
@@ -340,7 +367,7 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   await expect(dialog).toContainText(fullDescription.trim());
   await expect(dialog).toContainText("39269090");
   await expect(
-    dialog.getByText("Bloqueio informado", { exact: true }),
+    dialog.getByText("Bloqueio informado", { exact: true }).first(),
   ).toBeVisible();
   await page.screenshot({
     path: info.outputPath("winthor-ficha.png"),
@@ -364,21 +391,26 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: /^Cadastro\b/ }).click();
+  const situations = page.getByRole("navigation", {
+    name: "Filtrar situação cadastral",
+    exact: true,
+  });
+  await situations.getByRole("link", { name: /Fora de linha/ }).click();
+  await expect(page).toHaveURL(/situation=discontinued/);
+  await expect(
+    situations.getByRole("link", { name: /Fora de linha/ }),
+  ).toHaveAttribute("aria-current", "page");
+  await expect(
+    page.getByRole("table").getByText("Fora de linha", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /^Saldo\b/ }).click();
   await page.screenshot({
     path: info.outputPath("winthor-filtros.png"),
     fullPage: false,
   });
-  await page.getByRole("radio", { name: "Fora de linha", exact: true }).click();
-  await expect(page).toHaveURL(/situation=discontinued/);
-  await expect(
-    page.getByRole("table").getByText("Fora de linha", { exact: true }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: /^Cadastro\b/ }).click();
-  await expect(
-    page.getByRole("radio", { name: "Fora de linha", exact: true }),
-  ).toBeChecked();
-  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Fechar filtro Saldo", exact: true })
+    .click();
   await page
     .getByRole("link", { name: "Limpar consulta", exact: true })
     .click();
@@ -418,7 +450,7 @@ test("manutenção fica restrita ao administrador e perfis operacionais preserva
       ).toBeVisible();
       await expect(
         page.getByRole("button", {
-          name: "Admin",
+          name: "Administração",
           exact: true,
           includeHidden: true,
         }),
@@ -512,7 +544,7 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
       .evaluate((el) =>
         getComputedStyle(el).getPropertyValue("--brand-blue").trim(),
       ),
-  ).toBe("#214bc4");
+  ).toBe("#4f46e5");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -528,6 +560,11 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
   for (const [route, title, file] of [
     ["/gestor/", "Visão geral", "inicio-erp.png"],
     ["/gestor/produtos/", "Produtos", "produtos-erp.png"],
+    [
+      "/gestor/vendas/resumo/",
+      "Visão geral comercial",
+      "resumo-comercial-erp.png",
+    ],
   ]) {
     await page.goto(route);
     await expect(
@@ -550,6 +587,90 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
         )
         .toBeGreaterThan(0);
     }
+    if (route === "/gestor/vendas/resumo/")
+      await expect(page.locator(".shopify-performance")).toHaveAttribute(
+        "aria-busy",
+        "false",
+      );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      ),
+    ).toBe(true);
     await page.screenshot({ path: info.outputPath(file), fullPage: false });
   }
+});
+
+test("nova navegação busca por código e gráficos preservam consulta por teclado e tabela", async ({
+  page,
+}, info) => {
+  await page.goto("/gestor/");
+  await page
+    .getByRole("button", { name: "Buscar rotina no sistema", exact: true })
+    .click();
+  const routine = page.getByRole("textbox", {
+    name: "Buscar rotina na gestão",
+    exact: true,
+  });
+  await expect(routine).toBeFocused();
+  await routine.fill("4002");
+  await routine.press("Enter");
+  await expect(page).toHaveURL(/winthor\/estoque-por-loja/);
+  await expect(
+    page.getByRole("heading", { name: "Estoque por loja", exact: true }),
+  ).toBeVisible();
+  await page.goto("/gestor/");
+  if ((page.viewportSize()?.width || 0) > 980) {
+    await page
+      .getByRole("button", { name: "Recolher rotinas", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Catálogo", exact: true }).click();
+    await expect(
+      page.getByRole("link", {
+        name: "Rotina 3001: Todos os produtos",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Recolher rotinas", exact: true }),
+    ).toBeVisible();
+  }
+  const plot = page.getByRole("group", { name: /Valores por dia/ });
+  await expect(plot).toBeVisible();
+  await plot.focus();
+  await page.keyboard.press("End");
+  await expect(page.locator(".financial-trend-reading")).toContainText(
+    /Sem dados|R\$/,
+  );
+  await page
+    .getByRole("button", { name: "Colunas", exact: true })
+    .first()
+    .click();
+  await page.getByText("Consultar dados do gráfico", { exact: true }).click();
+  await expect(page.locator(".erp-chart-data table")).toBeVisible();
+  await page.screenshot({
+    path: info.outputPath("grafico-erp.png"),
+    fullPage: false,
+  });
+});
+
+test("contadores acompanham a busca e a paginação de oito produtos sem perder filtros", async ({
+  page,
+}) => {
+  await page.goto("/gestor/produtos/?q=Produto+de+teste+00");
+  const filters = page.getByRole("navigation", {
+    name: "Filtrar produtos por estoque",
+    exact: true,
+  });
+  await expect(
+    filters.getByRole("link", { name: /^Todos\s+9$/ }),
+  ).toBeVisible();
+  await filters.getByRole("link", { name: /Não informado\s+9$/ }).click();
+  await expect(page).toHaveURL(/stock=unknown/);
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(9);
+  await page.getByRole("link", { name: "Página 2", exact: true }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(page).toHaveURL(/stock=unknown/);
+  await expect(page).toHaveURL(/q=Produto/);
+  await expect(page.getByRole("table").getByRole("row")).toHaveCount(2);
 });

@@ -7,6 +7,7 @@ import {
 import { DataNotice, PageHeading, number } from "./Primitives";
 import AutoFilterForm from "./AutoFilterForm";
 import TablePagination from "./TablePagination";
+import QuickFilters from "./QuickFilters";
 import ProductList, { ProductFilters } from "./ProductList";
 import "./product-order.css";
 export default async function ProductsPage({
@@ -64,22 +65,25 @@ export default async function ProductsPage({
         sortable={mode === "offers"}
       />
       <DataNotice context={context} />
-      {mode === "stock" && (
-        <div className="admin-mini-stats">
-          {[
-            ["Estoque baixo", context.summary?.low],
-            ["Sem estoque", context.summary?.out],
-            ["Estoque alto", context.summary?.high],
-            ["Não informado", context.summary?.unknown],
-          ].map(([label, value]) => (
-            <div key={String(label)}>
-              <span>{label}</span>
-              <strong>{number(value as number | undefined)}</strong>
-            </div>
-          ))}
-        </div>
-      )}
       <section className="admin-panel admin-product-panel">
+        <QuickFilters
+          label="Filtrar produtos por estoque"
+          items={[
+            ["all", "Todos", "info"],
+            ["above", "Acima do mínimo", "success"],
+            ["low", "Estoque baixo", "warning"],
+            ["out", "Sem estoque", "danger"],
+            ["unknown", "Não informado", "neutral"],
+          ].map(([key, label, tone]) => ({
+            key,
+            label,
+            tone: tone as "info" | "success" | "warning" | "danger" | "neutral",
+            count: result.facets[key],
+            active: query.stock === key,
+            href: `${base}?${new URLSearchParams({ ...query, page: "1", offers: query.offers, stock: key } as unknown as Record<string, string>)}`,
+          }))}
+        />
+
         {mode === "offers" && (
           <div className="admin-products-orderbar">
             <span>{number(result.total)} ofertas encontradas</span>
