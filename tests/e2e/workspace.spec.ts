@@ -212,6 +212,9 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     balance: "12.123456",
     reserved: null,
   }));
+  rows[0].name = "";
+  const fullDescription = "Descrição WinThor de teste preservada. ".repeat(20);
+  rows[1].name = fullDescription.trim();
   expect((await send({ action: "batch", id, batch: 0, rows })).status()).toBe(
     200,
   );
@@ -223,6 +226,16 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   await expect(
     page.getByText("12,123456", { exact: true }).first(),
   ).toBeVisible();
+  await expect(
+    page.getByText("Descrições não informadas na origem", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Descrição não informada na origem", { exact: true }),
+  ).toBeVisible();
+  await page.getByText("Ver descrição completa", { exact: true }).click();
+  await expect(page.locator("details[open]")).toContainText(
+    fullDescription.trim(),
+  );
   await page.getByRole("link", { name: "Página 2", exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
   expect(

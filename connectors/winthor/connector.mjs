@@ -2,14 +2,19 @@ import oracledb from "oracledb";
 import { readFile, writeFile, open, rm } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import {
+  CONNECTOR_VERSION,
   identifier,
   selectedBranches,
   schemaColumns,
   stockQuery,
   normalizeRow,
+  stockBatches,
   postStock,
 } from "./core.mjs";
 const root = new URL("./", import.meta.url);
+console.log(
+  `Pitter Pan - conector WinThor ${CONNECTOR_VERSION} (somente leitura)`,
+);
 const config = JSON.parse(
   (await readFile(new URL("config.json", root), "utf8")).replace(/^\uFEFF/, ""),
 );
@@ -168,7 +173,8 @@ async function sync() {
       })
     ).resultSet;
     let batch = 0,
-      total = 0;
+      total = 0,
+      missingDescriptions = 0;
     for (;;) {
       if (Date.now() > deadline)
         throw new Error(
@@ -177,17 +183,20 @@ async function sync() {
       const rows = await resultSet.getRows(500);
       if (!rows.length) break;
       const payload = rows.map(normalizeRow);
-      const receipt = await postStock(process.env.WINTHOR_TOKEN, {
-        action: "batch",
-        id,
-        batch,
-        rows: payload,
-      });
-      total += payload.length;
-      batch++;
-      if (receipt.nextBatch !== batch || receipt.receivedRows !== total)
-        throw new Error("Conferencia de recebimento divergente.");
-      console.log(`Lote ${batch}: ${total} de ${count} posicoes recebidas.`);
+      missingDescriptions += payload.filter((row) => !row.name).length;
+      for (const chunk of stockBatches(payload)) {
+        const receipt = await postStock(process.env.WINTHOR_TOKEN, {
+          action: "batch",
+          id,
+          batch,
+          rows: chunk,
+        });
+        total += chunk.length;
+        batch++;
+        if (receipt.nextBatch !== batch || receipt.receivedRows !== total)
+          throw new Error("Conferencia de recebimento divergente.");
+        console.log(`Lote ${batch}: ${total} de ${count} posicoes recebidas.`);
+      }
     }
     if (total !== count)
       throw new Error(
@@ -202,6 +211,10 @@ async function sync() {
     console.log(
       `Leitura concluida: ${total} posicoes em ${branches.length} filiais. Consulte a rotina 4002.`,
     );
+    if (missingDescriptions)
+      console.log(
+        `${missingDescriptions} posicoes sem descricao na origem. Saldos preservados e identificados pelo codigo do produto na rotina 4002.`,
+      );
   } catch (error) {
     if (started)
       await postStock(process.env.WINTHOR_TOKEN, { action: "abort", id }).catch(

@@ -284,8 +284,10 @@ export async function readWinthorStock(
     ).rows[0] ?? null;
   const snapshot =
     (
-      await db.query<Import & { completed_at: string }>(
-        "SELECT i.* FROM pitterpan_winthor_state s JOIN pitterpan_winthor_imports i ON i.id=s.active_import WHERE s.singleton",
+      await db.query<
+        Import & { completed_at: string; missing_descriptions: number }
+      >(
+        "SELECT i.*, (SELECT count(*)::int FROM pitterpan_winthor_stock w WHERE w.import_id=i.id AND w.name='') AS missing_descriptions FROM pitterpan_winthor_state s JOIN pitterpan_winthor_imports i ON i.id=s.active_import WHERE s.singleton",
       )
     ).rows[0] ?? null;
   if (!snapshot)

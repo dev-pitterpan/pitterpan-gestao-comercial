@@ -20,9 +20,13 @@ export function normalizeRow(row: Record<string, unknown>): {
   balance: string;
   reserved: string | null;
 };
+export function stockBatches(
+  rows: ReturnType<typeof normalizeRow>[],
+): ReturnType<typeof normalizeRow>[][];
 export function postStock(
   token: string,
   body: unknown,
   fetcher?: (url: string, options: RequestInit) => Promise<Response>,
   wait?: (ms: number) => Promise<void>,
 ): Promise<Record<string, unknown>>;
+export const CONNECTOR_VERSION: string;

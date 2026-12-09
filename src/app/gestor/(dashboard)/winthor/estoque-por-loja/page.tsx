@@ -100,6 +100,15 @@ export default async function WinthorStockPage({
                   regras do WinThor e não é calculado nesta tela. O código de
                   barras não confirma o vínculo com o SKU da Shopify.
                 </div>
+                {snapshot.missing_descriptions > 0 && (
+                  <div className={`${styles.notice} ${styles.warning}`}>
+                    <strong>Descrições não informadas na origem</strong>
+                    <br />
+                    {snapshot.missing_descriptions} posições sem descrição no
+                    Oracle. Os saldos foram mantidos e os produtos estão
+                    identificados pelo código WinThor.
+                  </div>
+                )}
                 <section className={styles.panel}>
                   <div className={styles.intro}>
                     <div>
@@ -146,8 +155,26 @@ export default async function WinthorStockPage({
                         <tbody>
                           {data.rows.map((row) => (
                             <tr key={`${row.branch_code}:${row.product_code}`}>
-                              <td>
-                                {row.name}
+                              <td className={styles.stockDescription}>
+                                {row.name.length > 240 ? (
+                                  <>
+                                    {Array.from(row.name)
+                                      .slice(0, 180)
+                                      .join("")}
+                                    …
+                                    <details>
+                                      <summary>Ver descrição completa</summary>
+                                      {row.name}
+                                    </details>
+                                  </>
+                                ) : (
+                                  row.name || `Produto ${row.product_code}`
+                                )}
+                                {!row.name && (
+                                  <small>
+                                    Descrição não informada na origem
+                                  </small>
+                                )}
                                 <small>
                                   Código WinThor {row.product_code}
                                   {row.barcode ? ` · EAN ${row.barcode}` : ""}

@@ -5,7 +5,7 @@ export const stockRow = z
   .object({
     branch: code,
     product: code,
-    name: z.string().trim().min(1).max(240),
+    name: z.string().trim().max(32767),
     barcode: z.string().max(80).default(""),
     unit: z.string().max(20).default(""),
     balance: quantity,
@@ -31,7 +31,7 @@ export const stockMessage = z.discriminatedUnion("action", [
     .object({
       action: z.literal("batch"),
       id: z.uuid(),
-      batch: z.number().int().min(0).max(400),
+      batch: z.number().int().min(0).max(199999),
       rows: z.array(stockRow).min(1).max(500),
     })
     .strict(),
