@@ -252,6 +252,9 @@ export function ErpNavigation({
                 <button
                   className="erp-nav-group"
                   type="button"
+                  aria-label={
+                    module.label === "Admin" ? "Administração" : module.label
+                  }
                   onClick={() => {
                     setOpened((current) => ({
                       ...current,

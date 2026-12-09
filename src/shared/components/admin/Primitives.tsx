@@ -41,8 +41,15 @@ export function PageHeading({
         id="workspace-header-query"
         className="workspace-header-query erp-query-toolbar"
       />
-      {filters && <WorkspaceQueryControls>{filters}</WorkspaceQueryControls>}
-      <ContentCategories action={navigationAction} />
+      {(filters || navigationAction) && (
+        <WorkspaceQueryControls>
+          {filters}
+          {navigationAction && (
+            <div className="erp-query-actions">{navigationAction}</div>
+          )}
+        </WorkspaceQueryControls>
+      )}
+      <ContentCategories />
     </>
   );
 }

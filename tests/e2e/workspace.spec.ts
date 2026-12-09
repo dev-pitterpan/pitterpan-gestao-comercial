@@ -592,6 +592,11 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
         "aria-busy",
         "false",
       );
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+      ),
+    ).toBe(true);
     await page.screenshot({ path: info.outputPath(file), fullPage: false });
   }
 });

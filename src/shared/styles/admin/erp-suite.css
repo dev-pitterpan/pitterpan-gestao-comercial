@@ -367,6 +367,36 @@
 .erp-suite .erp-query-toolbar:empty {
   display: none;
 }
+.erp-query-actions {
+  min-width: 0;
+  max-width: 100%;
+  margin-left: auto;
+}
+.erp-query-actions .sales-toolbar {
+  margin: 0;
+  gap: 8px;
+  align-items: center;
+}
+.erp-query-actions .sales-period-label {
+  display: none;
+}
+.erp-query-actions .sales-period-field {
+  min-width: 0;
+  max-width: 100%;
+}
+.erp-query-actions .admin-date-range {
+  max-width: 100%;
+}
+@media (max-width: 760px) {
+  .erp-query-actions {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .erp-query-actions .sales-toolbar > * {
+    max-width: 100%;
+    min-width: 0;
+  }
+}
 .erp-suite .workspace-query-fallback {
   margin-bottom: 15px;
 }
