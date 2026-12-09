@@ -1,3 +1,4 @@
+import { chartPalette } from "./chart-style.ts";
 export const chartNumber = (value: unknown): number | null =>
   value !== null &&
   value !== undefined &&
@@ -39,15 +40,8 @@ export function chartDomain(values: (number | null)[]) {
     hasData: known.length > 0,
   };
 }
-/** Bright derivatives of the brand palette keep data readable on graphite. */
-export const infographicPalette = [
-  "#6999bd",
-  "#286da8",
-  "#a1ceeb",
-  "#c4473d",
-  "#76828e",
-  "#b7c0c8",
-];
+/** Shared colors for circular distributions, progress and comparisons on light cards. */
+export const infographicPalette = chartPalette;
 export function shareableMetric(metric: {
   key: string;
   format?: string;

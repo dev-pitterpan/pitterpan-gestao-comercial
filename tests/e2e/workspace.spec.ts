@@ -659,7 +659,9 @@ test("nova navegação busca por código e gráficos preservam consulta por tecl
     .first()
     .click();
   await page.getByText("Consultar dados do gráfico", { exact: true }).click();
-  await expect(page.locator(".erp-chart-data table")).toBeVisible();
+  await expect(
+    page.locator(".financial-trend .erp-chart-data table"),
+  ).toBeVisible();
   await page.screenshot({
     path: info.outputPath("grafico-erp.png"),
     fullPage: false,
@@ -745,6 +747,48 @@ test("módulos claros mostram cada rotina e abrem o destino preservando o perío
   ).toHaveAttribute("aria-current", "page");
   await page.screenshot({
     path: info.outputPath("modulos-tema-claro.png"),
+    fullPage: false,
+  });
+});
+
+test("gráficos circulares alternam rosca e pizza, mantêm proporções e navegam por teclado", async ({
+  page,
+}, info) => {
+  await page.goto("/gestor/?secao=catalogo", { waitUntil: "domcontentloaded" });
+  const chart = page.getByRole("group", {
+    name: "Variantes nas categorias exibidas",
+    exact: true,
+  });
+  await expect(
+    chart.getByRole("button", { name: "Rosca", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(chart.locator(".erp-distribution-plot svg")).toBeVisible();
+  const figure = chart.getByRole("group", { name: /em rosca\. Use as setas/ });
+  await figure.focus();
+  await page.keyboard.press("End");
+  await expect(chart.locator(".erp-distribution-center")).toContainText(
+    "16,7%",
+  );
+  await page.screenshot({
+    path: info.outputPath("graficos-rosca.png"),
+    fullPage: false,
+  });
+  await chart.getByRole("button", { name: "Pizza", exact: true }).click();
+  await expect(
+    chart.getByRole("button", { name: "Pizza", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    chart.getByRole("group", { name: /em pizza\. Use as setas/ }),
+  ).toBeVisible();
+  await chart.getByText("Ver valores por grupo", { exact: true }).click();
+  await expect(chart.getByRole("table").getByRole("row")).toHaveCount(7);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth + 1,
+    ),
+  ).toBe(true);
+  await page.screenshot({
+    path: info.outputPath("graficos-pizza.png"),
     fullPage: false,
   });
 });

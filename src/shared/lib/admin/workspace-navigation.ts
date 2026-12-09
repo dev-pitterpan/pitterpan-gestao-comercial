@@ -19,10 +19,13 @@ export type Workspace = {
   description: string;
   icon: string;
   items: Routine[];
+  group:
+    "Painel" | "Operação comercial" | "Produtos e estoque" | "Gestão e equipe";
 };
 export const workspaces: Workspace[] = [
   {
     id: "overview",
+    group: "Painel",
     label: "Início",
     title: "Visão geral da operação",
     description: "Uma visão da operação, do catálogo e das prioridades.",
@@ -46,6 +49,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "sales",
+    group: "Operação comercial",
     label: "Vendas",
     title: "Vendas e pedidos",
     description: "Pedidos Shopify, atendimento e vendas das lojas.",
@@ -88,6 +92,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "finance",
+    group: "Operação comercial",
     label: "Financeiro",
     title: "Gestão financeira",
     description: "Recebimentos, estornos e conferência das movimentações.",
@@ -121,6 +126,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "customers",
+    group: "Operação comercial",
     label: "Clientes",
     title: "Clientes e relacionamento",
     description: "Consulte os clientes e acompanhe o relacionamento comercial.",
@@ -138,6 +144,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "logistics",
+    group: "Operação comercial",
     label: "Entregas",
     title: "Entregas e logística",
     description: "Explore os destinos e acompanhe a distribuição dos pedidos.",
@@ -155,6 +162,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "catalog",
+    group: "Produtos e estoque",
     label: "Produtos e catálogo",
     title: "Produtos e catálogos",
     description: "Organize o mix e acompanhe a publicação da sua loja.",
@@ -208,6 +216,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "inventory",
+    group: "Produtos e estoque",
     label: "Estoque",
     title: "Estoque e movimentações",
     description: "Disponibilidade e movimentações por origem.",
@@ -241,6 +250,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "planning",
+    group: "Gestão e equipe",
     label: "Agenda",
     title: "Agenda e fornecedores",
     description: "Compromissos, fornecedores e reuniões da equipe.",
@@ -258,6 +268,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "analytics",
+    group: "Gestão e equipe",
     label: "Análises e relatórios",
     title: "Inteligência comercial",
     description: "Explore o desempenho da loja e os relatórios.",
@@ -322,6 +333,7 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "system",
+    group: "Gestão e equipe",
     label: "Administração",
     title: "Administração do sistema",
     description: "Integrações, manutenção, equipe e configurações.",

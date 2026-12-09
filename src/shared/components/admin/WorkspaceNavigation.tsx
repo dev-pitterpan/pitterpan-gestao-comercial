@@ -1,6 +1,13 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
-import { useId, useState, useEffect, useRef, type ReactNode } from "react";
+import {
+  Fragment,
+  useId,
+  useState,
+  useEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -249,7 +256,6 @@ export function ErpNavigation({
         className="erp-routine-tree"
         aria-label="Áreas da gestão"
       >
-        {!results && <p className="erp-nav-caption">Módulos do sistema</p>}
         {results ? (
           <>
             <p className="erp-nav-caption" role="status">
@@ -258,55 +264,62 @@ export function ErpNavigation({
             {results.map((item) => entry(item, item.module))}
           </>
         ) : (
-          modules.map((module) => {
+          modules.map((module, moduleIndex) => {
             const Icon = icons[module.icon as keyof typeof icons] || Boxes;
             const sections = [
               ...new Set(module.items.map((item) => item.section)),
             ];
             return (
-              <section
-                key={module.id}
-                className="erp-nav-section"
-                data-module={module.id}
-                data-active={active === module.id}
-              >
-                <button
-                  className="erp-nav-group"
-                  type="button"
-                  aria-label={module.label}
-                  onClick={() => {
-                    setOpened((current) =>
-                      expanded && current === module.id ? "" : module.id,
-                    );
-                    if (!expanded) expand();
-                  }}
-                  aria-expanded={opened === module.id}
-                  aria-controls={`erp-nav-${module.id}`}
-                  title={module.title}
+              <Fragment key={module.id}>
+                {(moduleIndex === 0 ||
+                  modules[moduleIndex - 1].group !== module.group) && (
+                  <p className="erp-module-separator">
+                    <span>{module.group}</span>
+                  </p>
+                )}
+                <section
+                  className="erp-nav-section"
+                  data-module={module.id}
+                  data-active={active === module.id}
                 >
-                  <span className="erp-nav-icon">
-                    <Icon size={18} strokeWidth={1.7} />
-                  </span>
-                  <span className="erp-nav-title">{module.label}</span>
-                  <ChevronDown size={13} />
-                </button>
-                <div
-                  className="erp-nav-routines"
-                  id={`erp-nav-${module.id}`}
-                  hidden={opened !== module.id}
-                >
-                  {sections.map((section) => (
-                    <div key={section}>
-                      {sections.length > 1 && (
-                        <p className="erp-nav-subheading">{section}</p>
-                      )}
-                      {module.items
-                        .filter((item) => item.section === section)
-                        .map((item) => entry(item))}
-                    </div>
-                  ))}
-                </div>
-              </section>
+                  <button
+                    className="erp-nav-group"
+                    type="button"
+                    aria-label={module.label}
+                    onClick={() => {
+                      setOpened((current) =>
+                        expanded && current === module.id ? "" : module.id,
+                      );
+                      if (!expanded) expand();
+                    }}
+                    aria-expanded={opened === module.id}
+                    aria-controls={`erp-nav-${module.id}`}
+                    title={module.title}
+                  >
+                    <span className="erp-nav-icon">
+                      <Icon size={18} strokeWidth={1.7} />
+                    </span>
+                    <span className="erp-nav-title">{module.label}</span>
+                    <ChevronDown size={13} />
+                  </button>
+                  <div
+                    className="erp-nav-routines"
+                    id={`erp-nav-${module.id}`}
+                    hidden={opened !== module.id}
+                  >
+                    {sections.map((section) => (
+                      <div key={section}>
+                        {sections.length > 1 && (
+                          <p className="erp-nav-subheading">{section}</p>
+                        )}
+                        {module.items
+                          .filter((item) => item.section === section)
+                          .map((item) => entry(item))}
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </Fragment>
             );
           })
         )}
