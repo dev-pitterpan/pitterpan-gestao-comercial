@@ -1,3 +1,5 @@
+import { Buffer } from "node:buffer";
+export const CONNECTOR_VERSION = "1.0.1";
 export const MANAGEMENT_ORIGIN = "https://pitterpangestaocomercial.vercel.app";
 export function identifier(value) {
   if (!/^[A-Z][A-Z0-9_$#]{0,29}$/.test(value))
@@ -70,21 +72,55 @@ export function normalizeRow(row) {
   )
     throw new Error("Codigo de filial ou produto invalido.");
   const name = String(row.NAME ?? "").trim();
-  if (!name || name.length > 240)
-    throw new Error("Descricao ausente ou maior que o limite suportado.");
+  const context = `Filial ${branch}, produto ${product}: `;
+  if (name.length > 32767)
+    throw new Error(`${context}descricao excede 32767 caracteres.`);
   const barcode = String(row.BARCODE ?? "").trim(),
     unit = String(row.UNIT ?? "").trim();
   if (barcode.length > 80 || unit.length > 20)
-    throw new Error("Codigo de barras ou unidade fora do limite.");
+    throw new Error(`${context}codigo de barras ou unidade fora do limite.`);
+  let balance, reserved;
+  try {
+    balance = quantity(row.BALANCE);
+    reserved = row.RESERVED == null ? null : quantity(row.RESERVED);
+  } catch (error) {
+    throw new Error(`${context}${error.message}`);
+  }
   return {
     branch,
     product,
     name,
     barcode,
     unit,
-    balance: quantity(row.BALANCE),
-    reserved: row.RESERVED == null ? null : quantity(row.RESERVED),
+    balance,
+    reserved,
   };
+}
+// Leave room for the message envelope under the API's 700000-byte limit.
+// Descriptions are preserved; split UTF-8 payloads instead of truncating them.
+export function stockBatches(rows) {
+  const batches = [];
+  let current = [],
+    bytes = 2;
+  for (const row of rows) {
+    const size = Buffer.byteLength(JSON.stringify(row), "utf8");
+    if (size + 2 > 600000)
+      throw new Error(
+        `Filial ${row.branch}, produto ${row.product}: registro excede o limite de envio.`,
+      );
+    if (
+      current.length &&
+      (current.length === 500 || bytes + size + 1 > 600000)
+    ) {
+      batches.push(current);
+      current = [];
+      bytes = 2;
+    }
+    bytes += size + (current.length ? 1 : 0);
+    current.push(row);
+  }
+  if (current.length) batches.push(current);
+  return batches;
 }
 export async function postStock(
   token,

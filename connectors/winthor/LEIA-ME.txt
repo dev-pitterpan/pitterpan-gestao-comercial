@@ -1,4 +1,5 @@
 PITTER PAN - CONECTOR WINTHOR - ESTOQUE POR LOJA (4002)
+Versao 1.0.1
 
 1. Extraia todo o ZIP em uma pasta permanente no seu computador Windows.
 2. Instale Node.js 24 ou superior pelo site oficial https://nodejs.org.
@@ -36,3 +37,15 @@ pode exigir aguardar ate 30 minutos antes de iniciar outra carga.
 
 Se houver erro, informe apenas o codigo e a mensagem, sem senhas/chaves nem o arquivo segredos.json.
 Esta versao precisa ser homologada com a instalacao real; os testes de desenvolvimento usam dados sinteticos.
+
+ATUALIZACAO DE UMA PASTA JA CONFIGURADA (1.0.0 PARA 1.0.1)
+Feche o conector. Baixe o ZIP atualizado e extraia em outra pasta.
+Copie apenas core.mjs e connector.mjs para a pasta que ja estava configurada, substituindo os dois arquivos.
+Mantenha config.json, segredos.json e node_modules nessa pasta; nao gere outra chave e nao refaca o configurador.
+Abra o Iniciar.cmd da pasta original com a mesma conta Windows. O inicio identifica a versao 1.0.1.
+
+A versao 1.0.1 preserva posicoes de estoque sem descricao na origem, sem inventar um nome no cadastro.
+O painel identifica esses produtos pelo codigo e informa quantas posicoes nao possuem descricao.
+Descricoes de ate 32767 caracteres sao preservadas integralmente; lotes longos sao divididos pelo tamanho
+em bytes, sem cortar textos. Codigos e quantidades invalidos continuam bloqueando a carga completa,
+com a identificacao da filial e do produto quando disponivel. Nao ha escrita no Oracle.

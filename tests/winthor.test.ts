@@ -19,6 +19,7 @@ import {
   schemaColumns,
   stockQuery,
   postStock,
+  stockBatches,
 } from "../connectors/winthor/core.mjs";
 const row = {
   branch: "3",
@@ -257,4 +258,119 @@ test("envio repete apenas mensagens idempotentes e nunca segue redirects com a c
     ),
   );
   assert.equal(attempts, 1);
+});
+
+test("descrição ausente não elimina saldo; descrições longas são preservadas na carga completa", async () => {
+  const { db, token } = await fixture();
+  try {
+    const id = randomUUID();
+    const names = [null, "   ", "🟦 Confeitaria ".repeat(400), "Com descrição"];
+    const rows = names.map((NAME, i) =>
+      normalizeRow({
+        BRANCH: "3",
+        PRODUCT: String(i + 1),
+        NAME,
+        BARCODE: "000789",
+        UNIT: "UN",
+        BALANCE: "-12.123456",
+        RESERVED: "0.500000",
+      }),
+    );
+    assert.equal(rows[0].name, "");
+    assert.equal(rows[1].name, "");
+    assert.equal(rows[2].name, names[2]?.trim());
+    await ingestStock(db, token, start(id, rows.length));
+    const batch = stockMessage.parse({ action: "batch", id, batch: 0, rows });
+    await ingestStock(db, token, batch);
+    assert.equal((await readWinthorStock(db)).snapshot, null);
+    await ingestStock(db, token, { action: "finish", id });
+    const result = await readWinthorStock(db);
+    assert.equal(result.total, 4);
+    assert.equal(result.snapshot?.missing_descriptions, 2);
+    for (const expected of rows) {
+      const saved = result.rows.find(
+        (r) => r.product_code === expected.product,
+      );
+      assert.equal(saved?.name, expected.name);
+      assert.equal(saved?.balance, "-12.123456");
+      assert.equal(saved?.reserved, "0.500000");
+      assert.equal(saved?.barcode, "000789");
+    }
+    assert.equal((await readWinthorStock(db, "000789")).total, 4);
+  } finally {
+    await db.close();
+  }
+});
+
+test("lotes preservam UTF-8 e respeitam o limite HTTP sem cortar descrições", () => {
+  const id = randomUUID();
+  const rows = Array.from({ length: 501 }, (_, i) =>
+    normalizeRow({
+      BRANCH: "03",
+      PRODUCT: String(i + 1),
+      NAME:
+        i % 2
+          ? "🟦".repeat(16000)
+          : 'Descrição com "aspas" e\nquebras '.repeat(500),
+      BALANCE: "123.123456",
+      RESERVED: null,
+    }),
+  );
+  const batches = stockBatches(rows);
+  assert.ok(batches.length > 2);
+  assert.deepEqual(batches.flat(), rows);
+  for (const [index, chunk] of batches.entries()) {
+    const message = { action: "batch", id, batch: 401 + index, rows: chunk };
+    assert.ok(Buffer.byteLength(JSON.stringify(message), "utf8") < 700000);
+    assert.ok(chunk.length > 0 && chunk.length <= 500);
+    assert.equal(stockMessage.safeParse(message).success, true);
+  }
+  const small = Array.from({ length: 501 }, (_, i) => ({
+    ...rows[0],
+    product: String(i),
+    name: "Teste",
+  }));
+  assert.deepEqual(
+    stockBatches(small).map((batch) => batch.length),
+    [500, 1],
+  );
+  assert.deepEqual(stockBatches([]), []);
+});
+
+test("metadados incompletos não afrouxam validação dos códigos, saldos e limites", () => {
+  const source = {
+    BRANCH: "03",
+    PRODUCT: "32555",
+    NAME: null,
+    BALANCE: "1",
+    RESERVED: null,
+  };
+  for (const BALANCE of [null, "1e2", "1.1234567"])
+    assert.throws(
+      () => normalizeRow({ ...source, BALANCE }),
+      /Filial 03, produto 32555: Quantidade/,
+    );
+  assert.throws(() => normalizeRow({ ...source, PRODUCT: "" }), /Codigo/);
+  assert.throws(
+    () => normalizeRow({ ...source, NAME: "a".repeat(32768) }),
+    /Filial 03, produto 32555: descricao/,
+  );
+  assert.equal(
+    stockMessage.safeParse({
+      action: "batch",
+      id: randomUUID(),
+      batch: 0,
+      rows: [{ ...row, name: "a".repeat(32768) }],
+    }).success,
+    false,
+  );
+  assert.equal(
+    stockMessage.safeParse({
+      action: "batch",
+      id: randomUUID(),
+      batch: 200000,
+      rows: [row],
+    }).success,
+    false,
+  );
 });

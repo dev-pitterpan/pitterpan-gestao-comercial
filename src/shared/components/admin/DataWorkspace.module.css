@@ -106,6 +106,16 @@
   margin-top: 5px;
   line-height: 1.6;
 }
+.stockDescription {
+  max-width: 480px;
+  overflow-wrap: anywhere;
+}
+.stockDescription summary {
+  margin-top: 6px;
+  cursor: pointer;
+  color: var(--brand-blue, #023661);
+  font-size: 12px;
+}
 .table td a {
   color: var(--brand-blue, #023661);
   font-weight: 600;
