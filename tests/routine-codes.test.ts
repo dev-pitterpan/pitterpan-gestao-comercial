@@ -11,6 +11,9 @@ test("rotinas têm códigos permanentes únicos, por módulo e independentes da 
   const prefixes: Record<string, string> = {
     overview: "1",
     sales: "2",
+    finance: "2",
+    customers: "2",
+    logistics: "2",
     catalog: "3",
     inventory: "4",
     planning: "5",

@@ -224,7 +224,7 @@ export default function FinanceOverview({
             </Link>
           ))}
         </div>
-        <div className="finance-chart-grid reference-chart-sheet">
+        <div className="finance-chart-grid reference-chart-sheet erp-bento-grid">
           <section className="admin-panel finance-line-panel">
             <header>
               <h2>Evolução diária</h2>
@@ -350,7 +350,7 @@ export default function FinanceOverview({
           </article>
         ))}
       </div>
-      <div className="finance-chart-grid reference-chart-sheet">
+      <div className="finance-chart-grid reference-chart-sheet erp-bento-grid">
         <section className="admin-panel finance-line-panel">
           <header>
             <div>

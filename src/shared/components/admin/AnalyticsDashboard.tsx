@@ -350,7 +350,7 @@ export default function AnalyticsDashboard({
               </section>
             )}
             {data?.trend && (
-              <section className="admin-panel analytics-featured-chart">
+              <section className="admin-panel analytics-featured-chart erp-bento-card">
                 <header>
                   <div>
                     <span className="analytics-eyebrow">

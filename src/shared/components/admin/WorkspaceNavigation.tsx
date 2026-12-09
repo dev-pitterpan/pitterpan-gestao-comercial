@@ -1,6 +1,6 @@
 "use client";
 import Link, { useLinkStatus } from "next/link";
-import { useId, useState, useEffect, type ReactNode } from "react";
+import { useId, useState, useEffect, useRef, type ReactNode } from "react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -37,7 +37,6 @@ import {
   type Routine,
 } from "../../lib/admin/workspace-navigation";
 import {
-  commercialMenu,
   commercialModule,
   commercialModuleLink,
 } from "../../lib/admin/commercial-modules";
@@ -145,27 +144,35 @@ export function ErpNavigation({
   const pathname = usePathname() || "/gestor/",
     params = new URLSearchParams(useSearchParams()),
     router = useRouter();
-  const [opened, setOpened] = useState<Record<string, boolean>>({
-    [active]: true,
-  });
-  useEffect(
-    () => setOpened((current) => ({ ...current, [active]: true })),
-    [active],
-  );
+  const navigationQuery = params.toString();
+  const navigation = useRef<HTMLElement>(null);
+  const [opened, setOpened] = useState(active);
+  useEffect(() => setOpened(active), [active, pathname, navigationQuery]);
   const results = query.trim() ? searchRoutines(modules, query) : null;
+  useEffect(() => {
+    const tree = navigation.current;
+    if (!tree || !expanded || query.trim() || !opened) return;
+    const group = tree.querySelector<HTMLElement>(`#erp-nav-${opened}`);
+    const target =
+      group?.querySelector<HTMLElement>('a[aria-current="page"]') ||
+      group?.querySelector<HTMLElement>("a");
+    if (!target) return;
+    const frame = tree.getBoundingClientRect(),
+      row = target.getBoundingClientRect();
+    if (row.bottom > frame.bottom)
+      tree.scrollTop += row.bottom - frame.bottom + 12;
+    else if (row.top < frame.top) tree.scrollTop += row.top - frame.top - 12;
+  }, [opened, active, pathname, navigationQuery, expanded, query]);
   function entry(item: Routine, context?: string) {
-    const group = commercialModule(item.href),
-      selected = group
-        ? group.id === commercialModule(pathname)?.id
-        : routineActive(item, pathname, params);
+    const selected = routineActive(item, pathname, params);
     const Icon = icons[item.icon as keyof typeof icons] || Package;
     return (
       <Link
         key={item.href}
         className={`workspace-routine${selected ? " is-active" : ""}`}
         href={
-          group && selected
-            ? commercialModuleLink(pathname, params)
+          selected && commercialModule(item.href)
+            ? commercialModuleLink(item.href, params)
             : routineHref(item, params)
         }
         aria-current={selected ? "page" : undefined}
@@ -225,10 +232,12 @@ export function ErpNavigation({
         )}
       </div>
       <nav
+        ref={navigation}
         id="workspace-routines"
         className="erp-routine-tree"
         aria-label="Áreas da gestão"
       >
+        {!results && <p className="erp-nav-caption">Módulos do sistema</p>}
         {results ? (
           <>
             <p className="erp-nav-caption" role="status">
@@ -239,41 +248,51 @@ export function ErpNavigation({
         ) : (
           modules.map((module) => {
             const Icon = icons[module.icon as keyof typeof icons] || Boxes;
-            const items =
-              module.id === "sales"
-                ? commercialMenu(module.items)
-                : module.items;
+            const sections = [
+              ...new Set(module.items.map((item) => item.section)),
+            ];
             return (
               <section
                 key={module.id}
                 className="erp-nav-section"
                 data-module={module.id}
+                data-active={active === module.id}
               >
                 <button
                   className="erp-nav-group"
                   type="button"
-                  aria-label={
-                    module.label === "Admin" ? "Administração" : module.label
-                  }
+                  aria-label={module.label}
                   onClick={() => {
-                    setOpened((current) => ({
-                      ...current,
-                      [module.id]: !expanded || !current[module.id],
-                    }));
+                    setOpened((current) =>
+                      expanded && current === module.id ? "" : module.id,
+                    );
                     if (!expanded) expand();
                   }}
-                  aria-expanded={!!opened[module.id]}
+                  aria-expanded={opened === module.id}
                   aria-controls={`erp-nav-${module.id}`}
                   title={module.title}
                 >
-                  <Icon size={18} strokeWidth={1.7} />
-                  <span>
-                    {module.label === "Admin" ? "Administração" : module.label}
+                  <span className="erp-nav-icon">
+                    <Icon size={18} strokeWidth={1.7} />
                   </span>
+                  <span className="erp-nav-title">{module.label}</span>
                   <ChevronDown size={13} />
                 </button>
-                <div id={`erp-nav-${module.id}`} hidden={!opened[module.id]}>
-                  {items.map((item) => entry(item))}
+                <div
+                  className="erp-nav-routines"
+                  id={`erp-nav-${module.id}`}
+                  hidden={opened !== module.id}
+                >
+                  {sections.map((section) => (
+                    <div key={section}>
+                      {sections.length > 1 && (
+                        <p className="erp-nav-subheading">{section}</p>
+                      )}
+                      {module.items
+                        .filter((item) => item.section === section)
+                        .map((item) => entry(item))}
+                    </div>
+                  ))}
                 </div>
               </section>
             );

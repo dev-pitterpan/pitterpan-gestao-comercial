@@ -209,11 +209,20 @@ for (const [application, port] of [["gestao-comercial", "3189"]]) {
           )?.[0];
           assert.ok(sidebar, "A navegação administrativa deve estar presente.");
           assert.match(sidebar, /Rotina 2002: Pedidos/);
-          assert.match(sidebar, /Rotina 2004: Financeiro/);
-          assert.doesNotMatch(
+          assert.match(sidebar, /Rotina 2004: Recebimentos/);
+          assert.match(
             sidebar,
-            /aria-label="Rotina 2003:|aria-label="Rotina 2005:/,
+            /aria-label="Rotina 2003: Atendimento de pedidos"/,
           );
+          assert.match(
+            sidebar,
+            /aria-label="Rotina 2005: Estornos e reembolsos"/,
+          );
+          for (const label of ["Vendas", "Financeiro", "Clientes", "Entregas"])
+            assert.match(
+              sidebar,
+              new RegExp(`class="erp-nav-group"[^>]*aria-label="${label}"`),
+            );
           if (path !== "/gestor/vendas/resumo/")
             assert.match(html, /class="content-routine-code"/);
         }

@@ -1,7 +1,7 @@
 /** Management identity: shared by SVG/canvas charts and financial legends. */
 export const brandColors = {
   ink: "#253247",
-  navy: "#4f46e5",
+  navy: "#2563eb",
   blue: "#0f8876",
   steel: "#8796aa",
   charcoal: "#364457",
@@ -15,6 +15,6 @@ export const destinationColors = [
   "#8796aa",
   "#3984b8",
   "#0f8876",
-  "#4f46e5",
+  "#2563eb",
   "#253247",
 ];

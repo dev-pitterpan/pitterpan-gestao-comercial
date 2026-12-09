@@ -146,7 +146,7 @@ export default function ShopifyReportDetail({
     previous = data?.previousTotals?.rows[0];
   return (
     <section
-      className="admin-panel analytics-panel shopify-report-detail"
+      className="admin-panel analytics-panel shopify-report-detail erp-bento-card"
       aria-busy={busy}
     >
       <header className="analytics-panel-heading">

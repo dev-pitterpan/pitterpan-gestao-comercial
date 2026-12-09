@@ -1,4 +1,3 @@
-import type { Routine } from "./workspace-navigation.ts";
 import { salesPageLink } from "./sales-links.ts";
 
 /** Group routines without retiring their permanent IDs or breaking saved URLs. */
@@ -38,23 +37,6 @@ export function commercialModule(pathname: string) {
   return commercialModules.find((module) =>
     module.paths.some((value) => value === path),
   );
-}
-export function commercialMenu(items: Routine[]) {
-  const seen = new Set<string>();
-  return items.flatMap((item) => {
-    const module = commercialModule(item.href);
-    if (!module) return [item];
-    if (seen.has(module.id)) return [];
-    seen.add(module.id);
-    return [
-      {
-        ...item,
-        label: module.label,
-        icon: module.icon,
-        section: "Módulos comerciais",
-      },
-    ];
-  });
 }
 export function commercialModuleLink(path: string, source: URLSearchParams) {
   const finance = commercialModule(path)?.id === "finance";

@@ -544,7 +544,17 @@ test("administração reúne integrações e visual ERP mantém a paleta no sist
       .evaluate((el) =>
         getComputedStyle(el).getPropertyValue("--brand-blue").trim(),
       ),
-  ).toBe("#4f46e5");
+  ).toBe("#2563eb");
+  expect(
+    await page
+      .locator(".workspace-navigation")
+      .evaluate((el) => getComputedStyle(el).backgroundColor),
+  ).toBe("rgb(255, 255, 255)");
+  expect(
+    await page
+      .locator(".workspace-shell")
+      .evaluate((el) => getComputedStyle(el).colorScheme),
+  ).toBe("light");
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth + 1,
@@ -624,7 +634,9 @@ test("nova navegação busca por código e gráficos preservam consulta por tecl
     await page
       .getByRole("button", { name: "Recolher rotinas", exact: true })
       .click();
-    await page.getByRole("button", { name: "Catálogo", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Produtos e catálogo", exact: true })
+      .click();
     await expect(
       page.getByRole("link", {
         name: "Rotina 3001: Todos os produtos",
@@ -673,4 +685,61 @@ test("contadores acompanham a busca e a paginação de oito produtos sem perder 
   await expect(page).toHaveURL(/stock=unknown/);
   await expect(page).toHaveURL(/q=Produto/);
   await expect(page.getByRole("table").getByRole("row")).toHaveCount(2);
+});
+
+test("módulos claros mostram cada rotina e abrem o destino preservando o período", async ({
+  page,
+}, info) => {
+  await page.goto(
+    "/gestor/vendas/atendimento/?start=2026-11-01&end=2026-11-30",
+  );
+  const mobile = page.viewportSize()!.width <= 980;
+  if (mobile)
+    await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
+  const navigation = page.locator("#workspace-routines");
+  await expect(
+    navigation.getByRole("button", { name: "Vendas", exact: true }),
+  ).toHaveAttribute("aria-expanded", "true");
+  await expect(
+    navigation.getByRole("link", {
+      name: "Rotina 2003: Atendimento de pedidos",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-current", "page");
+  await navigation
+    .getByRole("button", { name: "Financeiro", exact: true })
+    .click();
+  await expect(
+    navigation.getByRole("button", { name: "Vendas", exact: true }),
+  ).toHaveAttribute("aria-expanded", "false");
+  for (const name of [
+    "Rotina 2004: Recebimentos",
+    "Rotina 2005: Estornos e reembolsos",
+    "Rotina 2009: Movimentações",
+  ])
+    await expect(
+      navigation.getByRole("link", { name, exact: true }),
+    ).toBeVisible();
+  await navigation
+    .getByRole("link", {
+      name: "Rotina 2005: Estornos e reembolsos",
+      exact: true,
+    })
+    .click();
+  await expect(page).toHaveURL(/vendas\/reembolsos/);
+  await expect(page).toHaveURL(/start=2026-11-01/);
+  await expect(page).toHaveURL(/end=2026-11-30/);
+  if (mobile)
+    await page.getByRole("button", { name: "Abrir menu", exact: true }).click();
+  await expect(navigation.locator('a[aria-current="page"]')).toHaveCount(1);
+  await expect(
+    navigation.getByRole("link", {
+      name: "Rotina 2005: Estornos e reembolsos",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-current", "page");
+  await page.screenshot({
+    path: info.outputPath("modulos-tema-claro.png"),
+    fullPage: false,
+  });
 });

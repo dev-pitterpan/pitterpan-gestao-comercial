@@ -1,7 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  commercialMenu,
   commercialModule,
   commercialModuleLink,
 } from "../src/shared/lib/admin/commercial-modules.ts";
@@ -12,14 +11,24 @@ import {
 } from "../src/shared/lib/admin/workspace-navigation.ts";
 import { contentCategories } from "../src/shared/lib/admin/content-categories.ts";
 
-test("módulos comerciais agrupam o menu sem aposentar rotinas ou alterar permissões", () => {
+test("módulos funcionais separam vendas, financeiro, clientes e entregas sem aposentar rotinas", () => {
   const modules = visibleWorkspaces("admin");
   const sales = modules.find((item) => item.id === "sales")!;
-  const menu = commercialMenu(sales.items);
   assert.deepEqual(
-    menu.filter((item) => !item.planned).map((item) => item.label),
-    ["Visão geral", "Pedidos", "Financeiro", "Clientes", "Entregas"],
+    sales.items.map((item) => item.code),
+    ["2001", "2002", "2003", "2008"],
   );
+  for (const [module, codes] of [
+    ["finance", ["2004", "2005", "2009"]],
+    ["customers", ["2006"]],
+    ["logistics", ["2007"]],
+  ] as const)
+    assert.deepEqual(
+      modules
+        .find((item) => item.id === module)
+        ?.items.map((item) => item.code),
+      codes,
+    );
   for (const [path, code, group] of [
     ["/gestor/vendas/atendimento/", "2003", "orders"],
     ["/gestor/vendas/reembolsos/", "2005", "finance"],
@@ -38,6 +47,14 @@ test("módulos comerciais agrupam o menu sem aposentar rotinas ou alterar permis
     visibleWorkspaces("atendimento").some((item) => item.id === "sales"),
     false,
   );
+  for (const role of ["gestor", "gerente_compras"] as const)
+    for (const id of ["sales", "finance", "customers", "logistics"])
+      assert.ok(visibleWorkspaces(role).some((module) => module.id === id));
+  for (const id of ["finance", "customers", "logistics"])
+    assert.equal(
+      visibleWorkspaces("atendimento").some((module) => module.id === id),
+      false,
+    );
 });
 test("opções internas mantêm contexto e não transportam status financeiro ou cursores", () => {
   const params = new URLSearchParams({
