@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { financialComposition } from "../../lib/admin/financial-composition";
+import DistributionChart from "./DistributionChart";
+import { chartColors } from "../../lib/admin/chart-style";
 export default function BentoComposition({
   received,
   refunded,
@@ -30,11 +32,6 @@ export default function BentoComposition({
       : new Intl.NumberFormat("pt-BR", { style: "currency", currency }).format(
           value,
         );
-  const percent = new Intl.NumberFormat("pt-BR", {
-    style: "percent",
-    maximumFractionDigits: 1,
-  });
-  const proportions = valid && parts.state === "balanced" ? parts : null;
   return (
     <section
       className="bento-tile bento-composition"
@@ -46,45 +43,29 @@ export default function BentoComposition({
           <ArrowUpRight size={17} />
         </Link>
       </header>
-      {proportions && (
-        <div className="bento-composition-track" aria-hidden="true">
-          <i style={{ flex: proportions.netShare }} />
-          <i style={{ flex: proportions.refundShare }} />
-        </div>
-      )}
-      <dl>
-        <div>
-          <dt>Recebido</dt>
-          <dd>
-            {money(Number.isFinite(parts.received) ? parts.received : null)}
-          </dd>
-        </div>
-        <div>
-          <dt>
-            Reembolsado
-            {proportions && (
-              <small>{percent.format(proportions.refundShare)}</small>
-            )}
-          </dt>
-          <dd>
-            {money(Number.isFinite(parts.refunded) ? parts.refunded : null)}
-          </dd>
-        </div>
-        <div>
-          <dt>
-            Líquido
-            {proportions && (
-              <small>{percent.format(proportions.netShare)}</small>
-            )}
-          </dt>
-          <dd>
-            {money(
+      <DistributionChart
+        label="Divisão entre líquido e reembolsado"
+        total={Number.isFinite(parts.received) ? parts.received : undefined}
+        totalLabel="Recebido"
+        proportions={valid}
+        format={money}
+        items={[
+          {
+            label: "Líquido",
+            value:
               net.trim() && Number.isFinite(Number(net)) ? Number(net) : null,
-            )}
-          </dd>
-        </div>
-      </dl>
-      <p>O líquido considera reembolsos e não deduz custos.</p>
+            color: chartColors.teal,
+          },
+          {
+            label: "Reembolsado",
+            value: Number.isFinite(parts.refunded) ? parts.refunded : null,
+            color: chartColors.coral,
+          },
+        ]}
+      />
+      <p className="erp-chart-note">
+        O líquido considera reembolsos e não deduz custos.
+      </p>
       {children}
     </section>
   );

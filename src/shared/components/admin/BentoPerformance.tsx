@@ -5,6 +5,7 @@ import { ArrowUpRight } from "lucide-react";
 import AdminSelect from "./AdminSelect";
 import BentoRevenueChart from "./BentoRevenueChart";
 import BentoComposition from "./BentoComposition";
+import InfographicRanking from "./InfographicRanking";
 import { summaryDailyRows } from "../../lib/admin/sales-summary";
 import { salesPageLink } from "../../lib/admin/sales-links";
 import type { readCommercialOverview } from "../../server/sales/repository";
@@ -46,10 +47,6 @@ export default function BentoPerformance({
         daily: previousDaily,
       })
     : undefined;
-  const largest = Math.max(
-    1,
-    ...ranking.map((product) => Number(product.units)),
-  );
   const count = new Intl.NumberFormat("pt-BR");
   const params = new URLSearchParams(sales.window);
   const receipts = salesPageLink("/gestor/vendas/recebimentos/", params);
@@ -96,23 +93,16 @@ export default function BentoPerformance({
             </Link>
           </header>
           {ranking.length ? (
-            <ol>
-              {ranking.map((product) => (
-                <li key={product.id}>
-                  <div>
-                    <span>{product.title}</span>
-                    <strong>{count.format(Number(product.units))} un.</strong>
-                  </div>
-                  <span className="overview-ranking-track" aria-hidden="true">
-                    <i
-                      style={{
-                        width: `${(100 * Number(product.units)) / largest}%`,
-                      }}
-                    />
-                  </span>
-                </li>
-              ))}
-            </ol>
+            <InfographicRanking
+              label="Unidades vendidas nos produtos do ranking"
+              items={ranking.map((product) => ({
+                label: product.title,
+                value: Number(product.units),
+              }))}
+              format={(value) =>
+                value === null ? "Não informado" : `${count.format(value)} un.`
+              }
+            />
           ) : (
             <p>Sem produtos vendidos no período.</p>
           )}

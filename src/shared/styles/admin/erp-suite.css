@@ -1239,10 +1239,10 @@
   grid-column: span 4;
 }
 .erp-suite .erp-bento-grid > .workspace-mix-card {
-  grid-column: span 7;
+  grid-column: span 7 !important;
 }
 .erp-suite .erp-bento-grid > .workspace-stock-card {
-  grid-column: span 5;
+  grid-column: span 5 !important;
 }
 .erp-suite .erp-bento-grid > .admin-panel h2 {
   color: #27364b;

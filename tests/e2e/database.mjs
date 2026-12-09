@@ -75,6 +75,9 @@ await db.query(
 await db.exec(
   "UPDATE catalog_items SET sku=substring(sku from 6),image_url='https://cdn.shopify.com/test-product.png' WHERE variant_id::int BETWEEN 1 AND 9",
 );
+await db.exec(
+  "UPDATE catalog_items SET category=CASE variant_id::int % 6 WHEN 0 THEN 'Balões' WHEN 1 THEN 'Confeitaria' WHEN 2 THEN 'Decoração' WHEN 3 THEN 'Descartáveis' WHEN 4 THEN 'Fantasias' ELSE 'Festas' END",
+);
 await db.query(
   `INSERT INTO pitterpan_sales_orders(store,id,name,processed_at,updated_at,financial_status,fulfillment_status,test,currency,total,received,refunded,net,transactions_status,transactions_checked_at,transactions_version)
  VALUES($1,'gid://shopify/Order/1','TEST-1001','2026-09-01','2026-12-08T12:00:00Z','PARTIALLY_REFUNDED','FULFILLED',false,'BRL',150,150,25,125,'checked',now(),'2026-12-08T12:00:00Z'),

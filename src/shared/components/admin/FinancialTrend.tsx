@@ -10,6 +10,8 @@ import {
 import { GridComponent, TooltipComponent } from "echarts/components";
 import { graphic, init, use, type EChartsType } from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
+import { ChartColumn, ChartSpline } from "lucide-react";
+import { brandColors } from "../../lib/admin/brand-colors";
 
 use([BarChart, LineChart, GridComponent, TooltipComponent, SVGRenderer]);
 
@@ -40,13 +42,16 @@ function columns(
   return {
     name,
     type: "bar",
-    barMaxWidth: 25,
+    barMaxWidth: 22,
     barGap: "22%",
-    itemStyle: { ...style, borderRadius: [5, 5, 0, 0] },
+    itemStyle: { ...style, borderRadius: [7, 7, 0, 0] },
     emphasis: { focus: "none" },
     data: points.map(({ value }) =>
       value !== null && value < 0
-        ? { value, itemStyle: { borderRadius: [0, 0, 5, 5] } }
+        ? {
+            value,
+            itemStyle: { borderRadius: [0, 0, 7, 7], color: brandColors.coral },
+          }
         : value,
     ),
   };
@@ -57,23 +62,42 @@ export default function FinancialTrend({
   previous,
   currency,
   period,
+  formatValue,
+  metricLabel,
+  coral = false,
 }: {
   points: Point[];
   previous?: Point[];
-  currency: string;
+  currency?: string;
   period: "day" | "week";
+  formatValue?: (value: number | null) => string;
+  metricLabel?: string;
+  coral?: boolean;
 }) {
   const weekly = period === "week";
-  const [view, setView] = useState<"line" | "bars">("line");
+  const [view, setView] = useState<"line" | "bars">("bars");
   const plot = useRef<HTMLDivElement>(null);
   const chart = useRef<EChartsType | null>(null);
   const [index, setIndex] = useState<number | null>(null);
-  const [compare, setCompare] = useState(true);
+  const [compare, setCompare] = useState(false);
   const hasData = points.some(({ value }) => value !== null);
   const comparison = compare ? previous : undefined;
-  const format = useMemo(
-    () => new Intl.NumberFormat("pt-BR", { style: "currency", currency }),
+  const numberFormat = useMemo(
+    () =>
+      new Intl.NumberFormat(
+        "pt-BR",
+        currency
+          ? { style: "currency", currency }
+          : { maximumFractionDigits: 2 },
+      ),
     [currency],
+  );
+  const valueFormat = useMemo(
+    () =>
+      formatValue ||
+      ((value: number | null) =>
+        value === null ? "Sem dados" : numberFormat.format(value)),
+    [formatValue, numberFormat],
   );
   const selected = index === null ? undefined : points[index];
   const earlier = index === null ? undefined : comparison?.[index];
@@ -82,6 +106,9 @@ export default function FinancialTrend({
     if (!plot.current || !hasData) return;
     const instance = init(plot.current, undefined, { renderer: "svg" });
     chart.current = instance;
+    instance.on("click", (event) => {
+      if (typeof event.dataIndex === "number") setIndex(event.dataIndex);
+    });
     const observer = new ResizeObserver(() => instance.resize());
     observer.observe(plot.current);
     return () => {
@@ -94,7 +121,9 @@ export default function FinancialTrend({
   useEffect(() => {
     if (!chart.current || !plot.current) return;
     const palette = getComputedStyle(plot.current);
-    const current = palette.getPropertyValue("--brand-series").trim();
+    const current = coral
+      ? brandColors.coral
+      : palette.getPropertyValue("--brand-series").trim();
     const priorFill = palette.getPropertyValue("--financial-prior-fill").trim();
     const series: (BarSeriesOption | LineSeriesOption)[] =
       view === "line"
@@ -119,7 +148,7 @@ export default function FinancialTrend({
               },
               areaStyle: {
                 color: new graphic.LinearGradient(0, 0, 0, 1, [
-                  { offset: 0, color: `${current}1a` },
+                  { offset: 0, color: `${current}15` },
                   { offset: 1, color: `${current}00` },
                 ]),
                 origin: 0,
@@ -151,7 +180,7 @@ export default function FinancialTrend({
             columns(points, currentLabel, {
               color: new graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: current },
-                { offset: 1, color: "#7894e7" },
+                { offset: 1, color: current },
               ]),
             }),
             ...(comparison
@@ -166,7 +195,7 @@ export default function FinancialTrend({
       {
         animation: false,
         textStyle: { fontFamily: palette.fontFamily, color: ink },
-        grid: { top: 18, right: 15, bottom: 25, left: 48 },
+        grid: { top: 22, right: 16, bottom: 28, left: 48 },
         xAxis: {
           type: "category",
           boundaryGap: true,
@@ -174,22 +203,30 @@ export default function FinancialTrend({
           axisLabel: {
             color: muted,
             hideOverlap: true,
+            interval: Math.max(
+              0,
+              Math.ceil(
+                points.length / (plot.current.clientWidth < 480 ? 5 : 8),
+              ) - 1,
+            ),
             fontSize: 11,
             margin: 11,
             formatter: (label: string) => label.split(" a ")[0],
           },
           axisTick: { show: false },
-          axisLine: { lineStyle: { color: grid } },
+          axisLine: { lineStyle: { color: grid, opacity: 0.6 } },
         },
         yAxis: {
           type: "value",
           scale: false,
-          splitNumber: 4,
+          splitNumber: 3,
           axisLabel: {
             color: muted,
             formatter: (value: number) => compact.format(value),
           },
-          splitLine: { lineStyle: { color: grid, opacity: 0.7 } },
+          splitLine: {
+            lineStyle: { color: grid, opacity: 0.65, type: "dashed" },
+          },
         },
         tooltip: {
           trigger: "axis",
@@ -219,7 +256,7 @@ export default function FinancialTrend({
             const point = points[position];
             const priorPoint = comparison?.[position];
             const value = (entry: Point) =>
-              entry.value === null ? "Sem dados" : format.format(entry.value);
+              entry.value === null ? "Sem dados" : valueFormat(entry.value);
             return [
               point.label,
               `Atual: ${value(point)}`,
@@ -233,10 +270,10 @@ export default function FinancialTrend({
       },
       { notMerge: true },
     );
-  }, [points, comparison, format, weekly, view]);
+  }, [points, comparison, valueFormat, weekly, view, coral]);
 
   function summarize(point: Point) {
-    return `${point.label} · ${point.value === null ? "Sem dados" : format.format(point.value)}`;
+    return `${point.label} · ${point.value === null ? "Sem dados" : valueFormat(point.value)}`;
   }
 
   if (!hasData)
@@ -247,7 +284,11 @@ export default function FinancialTrend({
     );
 
   return (
-    <div className="financial-trend" data-period={period}>
+    <div
+      className="financial-trend erp-chart-v2"
+      data-period={period}
+      data-view={view}
+    >
       <div className="erp-chart-controls">
         <div
           className="erp-chart-switch"
@@ -256,8 +297,8 @@ export default function FinancialTrend({
         >
           {(
             [
-              ["line", "Linha"],
               ["bars", "Colunas"],
+              ["line", "Linha"],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -266,6 +307,11 @@ export default function FinancialTrend({
               onClick={() => setView(value)}
               aria-pressed={view === value}
             >
+              {value === "bars" ? (
+                <ChartColumn size={13} />
+              ) : (
+                <ChartSpline size={13} />
+              )}
               {label}
             </button>
           ))}
@@ -290,7 +336,7 @@ export default function FinancialTrend({
         className="financial-trend-interactive"
         role="group"
         tabIndex={0}
-        aria-label={`Valores por ${weekly ? "semana" : "dia"}. Use as setas esquerda e direita para consultar.`}
+        aria-label={`${metricLabel || `Valores por ${weekly ? "semana" : "dia"}`}. Use as setas esquerda e direita para consultar.`}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             setIndex(null);
@@ -336,8 +382,10 @@ export default function FinancialTrend({
             <thead>
               <tr>
                 <th>Período</th>
-                <th>Selecionado · {currency}</th>
-                {comparison && <th>Anterior · {currency}</th>}
+                <th>Selecionado{currency ? ` · ${currency}` : ""}</th>
+                {comparison && (
+                  <th>Anterior{currency ? ` · ${currency}` : ""}</th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -347,13 +395,13 @@ export default function FinancialTrend({
                   <td>
                     {point.value === null
                       ? "Sem dados"
-                      : format.format(point.value)}
+                      : valueFormat(point.value)}
                   </td>
                   {comparison && (
                     <td>
                       {comparison[i]?.value == null
                         ? "Sem dados"
-                        : format.format(comparison[i].value!)}
+                        : valueFormat(comparison[i].value!)}
                     </td>
                   )}
                 </tr>
@@ -367,7 +415,7 @@ export default function FinancialTrend({
           ? `${summarize(selected)}${earlier ? ` / Anterior: ${summarize(earlier)}` : ""}`
           : points.some((point) => point.value === null)
             ? "Lacunas indicam datas sem dados disponíveis."
-            : null}
+            : "Passe o cursor ou use as setas para consultar cada valor."}
       </p>
     </div>
   );

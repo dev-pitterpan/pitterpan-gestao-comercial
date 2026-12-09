@@ -416,7 +416,7 @@ export default function FinanceOverview({
           <p className="finance-chart-caption">
             {selected
               ? `${labels[selected.status] || selected.status}: ${money(selected.order_value)} em pedidos; ${money(selected.received)} recebido e ${money(selected.refunded)} estornado.`
-              : "Selecione um anel na legenda para conferir os valores."}
+              : "Selecione uma categoria na rosca ou na legenda para conferir os valores."}
           </p>
         </section>
       </div>

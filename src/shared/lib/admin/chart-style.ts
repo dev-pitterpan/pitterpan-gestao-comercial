@@ -3,10 +3,10 @@ import { brandColors } from "./brand-colors.ts";
 export const chartColors = {
   blue: brandColors.navy,
   teal: brandColors.success,
-  green: "#8b5cf6",
+  green: "#9363e6",
   amber: brandColors.warning,
   coral: brandColors.coral,
-  slate: brandColors.slate,
+  slate: "#32a3c6",
 };
 export const chartPalette = [
   chartColors.blue,

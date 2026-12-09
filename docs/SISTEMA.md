@@ -2,6 +2,16 @@
 
 Mapa funcional e técnico do painel da Floresta, América e Iririú.
 
+## Separação visual e gráficos circulares — 09/12/2026
+
+Os dez módulos mantêm os 33 códigos e permissões. A barra lateral passa a ter quatro áreas com divisórias — Painel, Operação comercial, Produtos e estoque, Gestão e equipe — e cada módulo possui seu próprio bloco com borda, cabeçalho e rotinas internas. O tema permanece claro.
+
+Distribuições, categorias, estoque, produtos mais vendidos e situação de pagamento compartilham `DistributionChart`, com rosca e pizza interativas, legenda com valor/percentual, seleção por ponteiro/teclado e acesso aos registros quando aplicável. Os menores grupos podem ser reunidos em “Outros grupos”, mantendo a soma e a base originais; a tabela paginada conserva os valores individuais. Quando uma base explícita é maior que os grupos detalhados, a diferença aparece como “Não detalhado”, sem renormalizar os grupos conhecidos para 100%. Bases ausentes, incompatíveis, negativas ou zero não geram percentuais ou fatias fictícias. Médias, taxas e métricas não aditivas continuam em comparação de valores.
+
+A evolução temporal de financeiro, vendas e relatórios compartilha o renderizador ECharts e abre em colunas com cantos arredondados. A linha e a comparação anterior permanecem opcionais; a comparação começa desativada para reduzir sobreposição visual. Datas, moeda, escala com zero, lacunas, valores negativos, consulta por teclado e tabela são preservados. O funil de sessões apresenta círculos de progresso independentes por etapa: as etapas sobrepostas não são somadas nem tratadas como fatias de uma pizza.
+
+O acabamento fica em `erp-charts.css`, após os estilos do ERP. As séries usam a mesma paleta nos gráficos novos; os antigos leques e arcos sobrepostos deixam de ser renderizados. A composição Bento e as dimensões responsivas são preservadas. Não há mudança de dependências, fonte de dados, banco, integrações, conector ou escrita no WinThor/Oracle e Shopify.
+
 ## Organização atual — módulos claros e gráficos Bento · 09/12/2026
 
 A navegação usa módulos funcionais em um menu lateral claro. Cada módulo abre suas rotinas, com agrupamentos internos quando necessários; somente um módulo fica aberto por vez. A navegação e a busca identificam a rotina exata e mantêm seus códigos visíveis. Os 33 códigos e endereços existentes foram preservados, inclusive quando a rotina mudou de módulo. O prefixo histórico do código não é recalculado a partir do módulo atual.
@@ -111,7 +121,7 @@ Recebimentos, estornos e relatórios de evolução que usavam a visualização t
 
 A identidade atual é clara, com cores semânticas e gráficos Bento. A composição final da interface fica em `src/shared/styles/admin/erp-suite.css`, depois das bases compartilhadas. As cores das séries ficam em `src/shared/lib/admin/brand-colors.ts` e `chart-style.ts`.
 
-A evolução financeira usa ECharts com renderizador SVG e alternância entre linha e colunas. A linha não usa suavização nem conecta lacunas. A leitura diária pode comparar o período anterior quando há cobertura. O gráfico oferece leitura por ponteiro e teclado e consulta em tabela. APIs, permissões e agregação no servidor mantêm as regras de origem.
+A evolução financeira usa ECharts com renderizador SVG e alternância entre linha e colunas. O padrão de abertura é colunas. A linha opcional não usa suavização nem conecta lacunas. A leitura diária pode comparar o período anterior quando há cobertura. O gráfico oferece leitura por ponteiro e teclado e consulta em tabela. APIs, permissões e agregação no servidor mantêm as regras de origem.
 
 ## 3. Acesso e responsabilidades
 
