@@ -109,6 +109,15 @@ export default async function WinthorStockPage({
                     identificados pelo código WinThor.
                   </div>
                 )}
+                {snapshot.missing_balances > 0 && (
+                  <div className={`${styles.notice} ${styles.warning}`}>
+                    <strong>Saldos não informados na origem</strong>
+                    <br />
+                    {snapshot.missing_balances} posições com saldo gerencial
+                    nulo no Oracle. Esses registros mostram “Não informado” e
+                    não representam estoque zero.
+                  </div>
+                )}
                 <section className={styles.panel}>
                   <div className={styles.intro}>
                     <div>
@@ -187,10 +196,16 @@ export default async function WinthorStockPage({
                                   (b) => b.code === row.branch_code,
                                 )?.name || "Filial importada"}
                               </td>
-                              <td data-label="Saldo gerencial">
+                              <td
+                                data-label="Saldo gerencial"
+                                className={styles.stockQuantity}
+                              >
                                 {number(row.balance)}
                               </td>
-                              <td data-label="Reservado">
+                              <td
+                                data-label="Reservado"
+                                className={styles.stockQuantity}
+                              >
                                 {number(row.reserved)}
                               </td>
                             </tr>

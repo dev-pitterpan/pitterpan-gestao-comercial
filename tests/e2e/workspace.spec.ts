@@ -209,12 +209,15 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
     name: `Produto WinThor de teste ${i + 1}`,
     barcode: "",
     unit: "UN",
-    balance: "12.123456",
+    balance: "12.123456" as string | null,
     reserved: null,
   }));
   rows[0].name = "";
+  rows[0].balance = null;
   const fullDescription = "Descrição WinThor de teste preservada. ".repeat(20);
   rows[1].name = fullDescription.trim();
+  rows[1].balance = "0.1234567890123456789";
+  rows[2].balance = "9".repeat(126);
   expect((await send({ action: "batch", id, batch: 0, rows })).status()).toBe(
     200,
   );
@@ -232,10 +235,27 @@ test("WinThor conecta um computador de teste e publica somente uma leitura compl
   await expect(
     page.getByText("Descrição não informada na origem", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText("Saldos não informados na origem", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("0,1234567890123456789", { exact: true }),
+  ).toBeVisible();
+  const missingRow = page
+    .getByRole("row")
+    .filter({ hasText: "Código WinThor 1 ·" });
+  await expect(
+    missingRow.locator('td[data-label="Saldo gerencial"]'),
+  ).toHaveText("Não informado");
   await page.getByText("Ver descrição completa", { exact: true }).click();
   await expect(page.locator("details[open]")).toContainText(
     fullDescription.trim(),
   );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+    ),
+  ).toBe(true);
   await page.getByRole("link", { name: "Página 2", exact: true }).click();
   await expect(page).toHaveURL(/page=2/);
   expect(

@@ -2,7 +2,7 @@ export const MANAGEMENT_ORIGIN: string;
 export function identifier(value: string): string;
 export type Branch = { code: string; name: string };
 export function selectedBranches(value: unknown): Branch[];
-export function quantity(value: unknown): string;
+export function quantity(value: unknown): string | null;
 export function schemaColumns(
   rows: { TABLE_NAME: string; COLUMN_NAME: string }[],
 ): Set<string>;
@@ -17,7 +17,7 @@ export function normalizeRow(row: Record<string, unknown>): {
   name: string;
   barcode: string;
   unit: string;
-  balance: string;
+  balance: string | null;
   reserved: string | null;
 };
 export function stockBatches(

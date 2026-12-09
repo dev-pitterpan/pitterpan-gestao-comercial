@@ -23,6 +23,18 @@ try {
     "utf8",
   );
   await applyMigration(connection, "2026-12-08-winthor-stock-v1", winthor);
+  const exactQuantities = await readFile(
+    new URL(
+      "../../src/shared/server/database/migrations/2026-12-09-winthor-exact-quantities.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  await applyMigration(
+    connection,
+    "2026-12-09-winthor-exact-quantities-v1",
+    exactQuantities,
+  );
   console.log("Estrutura PostgreSQL criada/verificada.");
 } finally {
   connection.release();
