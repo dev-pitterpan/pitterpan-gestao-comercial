@@ -23,7 +23,7 @@ A busca aceita nome, código, prefixo da faixa, `#3002`, `Rotina 3002` ou combin
 | 3002 | Ofertas | Catálogo | `/gestor/ofertas/` | Disponível |
 | 3003 | Produtos mais vendidos | Catálogo | `/gestor/produtos-vendidos/` | Disponível |
 | 3004 | Catálogos | Catálogo | `/gestor/catalogos/` | Disponível |
-| 3005 | Imagens do catálogo | Catálogo | `/gestor/catalogos/imagens/` | Disponível |
+| 3005 | Imagens do catálogo | Administração | `/gestor/catalogos/imagens/` | Disponível |
 | 3006 | Alterações na Shopify | Catálogo | `/gestor/alteracoes/` | Disponível |
 | 3007 | Qualidade cadastral | Catálogo | `/gestor/produtos/qualidade/` | Disponível |
 | 4001 | Estoque da Shopify | Estoque | `/gestor/estoque/` | Disponível |
@@ -37,6 +37,9 @@ A busca aceita nome, código, prefixo da faixa, `#3002`, `Rotina 3002` ou combin
 | 6005 | Atribuição | Análises | `/gestor/analises/?secao=atribuicao` | Disponível |
 | 6006 | Relatórios Shopify | Análises | `/gestor/analises/?secao=relatorios` | Disponível |
 | 6007 | Relatórios | Análises | `/gestor/relatorios/` | Disponível |
-| 7001 | Sincronizações | Sistema | `/gestor/sincronizacoes/` | Disponível |
-| 7002 | Equipe | Sistema | `/gestor/usuarios/` | Disponível |
-| 7003 | Configurações | Sistema | `/gestor/configuracoes/` | Disponível |
+| 7001 | Sincronizações | Administração | `/gestor/sincronizacoes/` | Disponível |
+| 7002 | Equipe | Administração | `/gestor/usuarios/` | Disponível |
+| 7003 | Configurações | Administração | `/gestor/configuracoes/` | Disponível |
+| 7004 | Integração WinThor | Administração | `/gestor/administracao/winthor/` | Administrador |
+
+A rotina 3005 conserva seu código e endereço ao ser agrupada em Administração. A área Admin e as rotinas 3005/7001–7004 são exclusivas do administrador. A rotina 4002 permanece como consulta operacional de estoque; configuração e chave do conector ficam na 7004.

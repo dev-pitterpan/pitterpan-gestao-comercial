@@ -90,7 +90,7 @@ export async function GET(request: Request) {
   }
 }
 export async function POST(request: Request) {
-  const auth = await apiSession(["admin", "gestor"]);
+  const auth = await apiSession(["admin"]);
   if (auth.error) return auth.error;
   if (!sameOrigin(request))
     return Response.json(

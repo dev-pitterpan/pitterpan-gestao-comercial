@@ -22,7 +22,10 @@ test("rotinas têm códigos permanentes únicos, por módulo e independentes da 
   for (const module of workspaces)
     for (const item of module.items) {
       assert.match(item.code, /^[1-7]\d{3}$/);
-      assert.equal(item.code[0], prefixes[module.id]);
+      assert.equal(
+        item.code[0],
+        item.code === "3005" ? "3" : prefixes[module.id],
+      );
     }
   for (const [href, code] of [
     ["/gestor/", "1001"],
@@ -33,6 +36,8 @@ test("rotinas têm códigos permanentes únicos, por módulo e independentes da 
     ["/gestor/estoque/", "4001"],
     ["/gestor/agenda/", "5001"],
     ["/gestor/usuarios/", "7002"],
+    ["/gestor/catalogos/imagens/", "3005"],
+    ["/gestor/administracao/winthor/", "7004"],
   ])
     assert.equal(items.find((item) => item.href === href)?.code, code);
   for (const role of [

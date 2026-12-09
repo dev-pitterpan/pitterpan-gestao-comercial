@@ -163,14 +163,6 @@ export const workspaces: Workspace[] = [
         section: "Publicação",
       },
       {
-        code: "3005",
-        href: "/gestor/catalogos/imagens/",
-        label: "Imagens do catálogo",
-        icon: "image",
-        section: "Publicação",
-        access: "admin",
-      },
-      {
         code: "3006",
         href: "/gestor/alteracoes/",
         label: "Alterações na Shopify",
@@ -303,9 +295,9 @@ export const workspaces: Workspace[] = [
   },
   {
     id: "system",
-    label: "Sistema",
-    title: "Integrações e acesso",
-    description: "Sincronizações, equipe e preferências da operação.",
+    label: "Admin",
+    title: "Administração do sistema",
+    description: "Integrações, manutenção, equipe e configurações.",
     icon: "settings",
     items: [
       {
@@ -313,7 +305,24 @@ export const workspaces: Workspace[] = [
         href: "/gestor/sincronizacoes/",
         label: "Sincronizações",
         icon: "sync",
-        section: "Dados da loja",
+        section: "Integrações",
+        access: "admin",
+      },
+      {
+        code: "7004",
+        href: "/gestor/administracao/winthor/",
+        label: "Integração WinThor",
+        icon: "database",
+        section: "Integrações",
+        access: "admin",
+      },
+      {
+        code: "3005",
+        href: "/gestor/catalogos/imagens/",
+        label: "Imagens do catálogo",
+        icon: "image",
+        section: "Catálogo e mídia",
+        access: "admin",
       },
       {
         code: "7002",

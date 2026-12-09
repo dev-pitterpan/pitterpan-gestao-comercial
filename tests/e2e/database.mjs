@@ -40,6 +40,21 @@ await db.exec(
     "utf8",
   ),
 );
+for (const [index, role] of [
+  "gestor",
+  "gerente_compras",
+  "atendimento",
+].entries())
+  await db.query(
+    "INSERT INTO pitterpan_admin_users(id,email,name,role,password_hash) VALUES($1,$2,$3,$4,$5)",
+    [
+      `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`,
+      `${role}@example.test`,
+      `Perfil ${role}`,
+      role,
+      process.env.ADMIN_PASSWORD_HASH,
+    ],
+  );
 await db.exec(`INSERT INTO pitterpan_suppliers(id,code,name)
   SELECT md5(('supplier'||n)::text)::uuid,'SUP-'||n,'Fornecedor teste '||lpad(n::text,3,'0') FROM generate_series(1,26) n;`);
 const store = "fixture.myshopify.com",

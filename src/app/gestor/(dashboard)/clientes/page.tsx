@@ -1,3 +1,4 @@
+import AdministrationLink from "@shared/components/admin/AdministrationLink";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import CustomerRankingFilters from "@shared/components/admin/CustomerRankingFilters";
@@ -146,9 +147,9 @@ export default async function CustomerRankingPage({
               )}
             </div>
           )}
-          <Link href="/gestor/sincronizacoes/" prefetch={false}>
+          <AdministrationLink prefetch={false}>
             Conferir sincronização <ArrowUpRight size={14} aria-hidden="true" />
-          </Link>
+          </AdministrationLink>
         </section>
       )}
       {!data || !selected ? (

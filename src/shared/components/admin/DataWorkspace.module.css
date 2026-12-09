@@ -14,22 +14,22 @@
   margin: 0 0 6px;
   font-size: 18px;
   letter-spacing: -0.025em;
-  color: var(--brand-blue, #023661);
+  color: var(--brand-blue, #214bc4);
 }
 .intro p,
 .muted {
-  color: var(--brand-muted, #3f3a42);
+  color: var(--brand-muted, #627082);
   font-size: 12px;
   line-height: 1.7;
   margin: 0;
 }
 .panel {
   border: 1px solid #dce4ec;
-  border-radius: 16px;
+  border-radius: 12px;
   background: #fff;
   padding: 24px;
   min-width: 0;
-  box-shadow: 0 3px 12px #02366103;
+  box-shadow: 0 3px 12px #214bc403;
 }
 .cards {
   display: grid;
@@ -37,7 +37,7 @@
   gap: 14px;
 }
 .card {
-  background: #f5f8fb;
+  background: var(--brand-surface-alt, #f7f8fa);
   border: 1px solid #e1e8ef;
   border-radius: 12px;
   padding: 20px;
@@ -45,36 +45,36 @@
   gap: 8px;
 }
 .card small {
-  color: var(--brand-muted, #3f3a42);
+  color: var(--brand-muted, #627082);
   font-size: 12px;
 }
 .card strong {
-  color: var(--brand-blue, #023661);
+  color: var(--brand-blue, #214bc4);
   font-size: clamp(21px, 2.1vw, 30px);
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .cardAccent {
-  border-color: #db52273d;
-  background: #db522708;
+  border-color: #ce3d383d;
+  background: #ce3d3808;
 }
 .cardAccent strong {
-  color: var(--brand-accent, #db5227);
+  color: var(--brand-accent, #ce3d38);
 }
 .notice {
   border: 1px solid #dce4ec;
-  border-left: 3px solid var(--brand-blue, #023661);
+  border-left: 3px solid var(--brand-blue, #214bc4);
   border-radius: 10px;
   padding: 14px 16px;
-  background: #f5f8fb;
-  color: #3f3a42;
+  background: var(--brand-surface-alt, #f7f8fa);
+  color: #627082;
   font-size: 12px;
   line-height: 1.8;
 }
 .warning {
-  border-left-color: var(--brand-accent, #db5227);
-  background: #db522706;
+  border-left-color: var(--brand-yellow, #f2c438);
+  background: var(--brand-gold-soft, #fff8db);
 }
 .scroll {
   overflow-x: auto;
@@ -84,15 +84,15 @@
   border-collapse: collapse;
   width: 100%;
   font-size: 12px;
-  color: #3f3a42;
+  color: #627082;
 }
 .table th {
   text-align: left;
   padding: 13px 12px;
-  background: #f5f8fb;
-  color: var(--brand-muted, #3f3a42);
+  background: var(--brand-surface-alt, #f7f8fa);
+  color: var(--brand-ink, #292e37);
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 650;
   white-space: nowrap;
 }
 .table td {
@@ -102,7 +102,7 @@
 }
 .table td small {
   display: block;
-  color: var(--brand-muted, #3f3a42);
+  color: var(--brand-muted, #627082);
   margin-top: 5px;
   line-height: 1.6;
 }
@@ -113,7 +113,7 @@
 .stockDescription summary {
   margin-top: 6px;
   cursor: pointer;
-  color: var(--brand-blue, #023661);
+  color: var(--brand-blue, #214bc4);
   font-size: 12px;
 }
 .stockQuantity {
@@ -121,7 +121,7 @@
   font-variant-numeric: tabular-nums;
 }
 .table td a {
-  color: var(--brand-blue, #023661);
+  color: var(--brand-blue, #214bc4);
   font-weight: 600;
 }
 .table .amount {
@@ -132,23 +132,23 @@
 .tag {
   display: inline-flex;
   align-items: center;
-  border: 1px solid #02366121;
+  border: 1px solid #214bc421;
   border-radius: 6px;
   padding: 4px 7px;
-  color: var(--brand-blue, #023661);
-  background: #02366106;
+  color: var(--brand-blue, #214bc4);
+  background: #214bc406;
   font-size: 10px;
   margin: 3px 4px 3px 0;
 }
 .out {
-  color: var(--brand-ink, #0a0c12);
-  border-color: #db52273b;
-  background: #db522708;
+  color: var(--brand-ink, #292e37);
+  border-color: #ce3d383b;
+  background: #ce3d3808;
 }
 .empty {
   padding: 48px 16px;
   text-align: center;
-  color: var(--brand-muted, #3f3a42);
+  color: var(--brand-muted, #627082);
   line-height: 1.8;
   font-size: 13px;
 }
@@ -176,7 +176,7 @@
   display: grid;
   gap: 6px;
   font-size: 12px;
-  color: var(--brand-muted, #3f3a42);
+  color: var(--brand-muted, #627082);
 }
 .filters input,
 .filters select {
@@ -184,12 +184,12 @@
   border-radius: 8px;
   padding: 10px 12px;
   background: white;
-  color: var(--brand-blue, #023661);
+  color: var(--brand-blue, #214bc4);
   max-width: 100%;
 }
 .filters input:focus-visible,
 .filters select:focus-visible {
-  outline: 2px solid var(--brand-blue, #023661);
+  outline: 2px solid var(--brand-blue, #214bc4);
   outline-offset: 2px;
 }
 .actions {
@@ -200,7 +200,7 @@
 }
 .setupSteps {
   padding-left: 20px;
-  color: var(--brand-muted, #3f3a42);
+  color: var(--brand-muted, #627082);
   font-size: 12px;
   line-height: 1.8;
   display: grid;
@@ -268,7 +268,7 @@
     content: attr(data-label);
     display: block;
     font-size: 10px;
-    color: var(--brand-muted, #3f3a42);
+    color: var(--brand-muted, #627082);
     margin-bottom: 4px;
   }
   .cardsTable .product {

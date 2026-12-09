@@ -46,14 +46,14 @@
   text-decoration: none;
 }
 .numbered-pagination .pagination-page.is-current {
-  background: #e9f1f8;
-  color: #023661;
-  border-color: #a9bfd3;
+  background: var(--brand-blue-soft, #eef2ff);
+  color: var(--brand-blue, #214bc4);
+  border-color: #b9c9f6;
   font-weight: 700;
   opacity: 1;
 }
 .numbered-pagination .pagination-page:not(:disabled):hover {
-  background: #eaf1f8;
+  background: var(--brand-blue-soft, #eef2ff);
   border-color: #b9cde0;
 }
 .numbered-pagination .pagination-page:disabled:not(.is-current) {

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import AdministrationLink from "./AdministrationLink";
 import TablePagination from "./TablePagination";
 import ContentCategories from "./ContentCategories";
 import RoutineIdentifier from "./RoutineIdentifier";
@@ -54,9 +54,9 @@ export function DataNotice({ context }: { context: AdminContext }) {
         </strong>
         <span>{context.notice}</span>
       </div>
-      <Link href="/gestor/sincronizacoes/">
+      <AdministrationLink>
         Ver integração <ArrowUpRight size={15} />
-      </Link>
+      </AdministrationLink>
     </div>
   ) : null;
 }

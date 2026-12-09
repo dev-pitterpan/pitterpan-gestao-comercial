@@ -28,6 +28,35 @@ await writeFile(
   }),
   { mode: 0o600 },
 );
+for (const [index, role] of [
+  "gestor",
+  "gerente_compras",
+  "atendimento",
+].entries()) {
+  const session = signSession(
+    {
+      sub: `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`,
+      email: `${role}@example.test`,
+      name: `Perfil ${role}`,
+      role,
+      version: credentialVersion(passwordHash, secret),
+    },
+    secret,
+  );
+  await writeFile(
+    new URL(`.session-${role}.json`, import.meta.url),
+    JSON.stringify({
+      name: COOKIE_NAME,
+      value: session,
+      domain: "127.0.0.1",
+      path: "/",
+      httpOnly: true,
+      secure: true,
+      sameSite: "Lax",
+    }),
+    { mode: 0o600 },
+  );
+}
 const env = {
   ...process.env,
   PORT: "3211",

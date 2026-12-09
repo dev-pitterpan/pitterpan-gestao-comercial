@@ -1,28 +1,28 @@
 /* Management-only identity. Public catalogs and sign-in keep their own themes. */
 .admin-app.workspace-shell {
-  --brand-ink: #0a0c12;
-  --brand-blue: #023661;
-  --brand-blue-raised: #023661;
-  --brand-blue-soft: #edf3f8;
-  --brand-midnight: #0a0c12;
-  --brand-muted: #3f3a42;
-  --brand-accent: #db5227;
-  --brand-accent-vivid: #db5227;
-  --brand-accent-text: #3f3a42;
-  --brand-accent-soft: #fff4ef;
-  --brand-yellow: #db5227;
-  --brand-gold-ink: #3f3a42;
-  --brand-gold-soft: #fff4ef;
-  --brand-success: #023661;
-  --brand-success-soft: #edf3f8;
-  --brand-line: #dfe6f2;
-  --brand-canvas: #f3f6fc;
+  --brand-ink: #292e37;
+  --brand-blue: #214bc4;
+  --brand-blue-raised: #173b9d;
+  --brand-blue-soft: #eef2ff;
+  --brand-midnight: #22262d;
+  --brand-muted: #627082;
+  --brand-accent: #ce3d38;
+  --brand-accent-vivid: #ce3d38;
+  --brand-accent-text: #ad302d;
+  --brand-accent-soft: #fff0ee;
+  --brand-yellow: #f2c438;
+  --brand-gold-ink: #80600c;
+  --brand-gold-soft: #fff8db;
+  --brand-success: #214bc4;
+  --brand-success-soft: #eef2ff;
+  --brand-line: #dde2e9;
+  --brand-canvas: #f1f3f6;
   --brand-surface: #fff;
-  --brand-surface-alt: #f7f9fe;
-  --brand-focus: #023661;
-  --brand-series: #023661;
+  --brand-surface-alt: #f7f8fa;
+  --brand-focus: #214bc4;
+  --brand-series: #214bc4;
   --brand-series-prior: #76828e;
-  --brand-shadow: 0 2px 4px #142b5810, 0 12px 24px #142b5805;
+  --brand-shadow: 0 1px 3px #20293805, 0 6px 20px #20293804;
 }
 .admin-app.workspace-shell,
 .admin-app.workspace-shell .workspace-main {
@@ -44,7 +44,7 @@
   color: var(--brand-ink);
 }
 .admin-app.workspace-shell .workspace-rail {
-  background: linear-gradient(175deg, #023661, var(--brand-midnight) 68%);
+  background: linear-gradient(175deg, #303640, var(--brand-midnight) 72%);
   color: #e5ebfd;
 }
 .admin-app.workspace-shell .workspace-rail nav button.is-selected {
@@ -57,7 +57,7 @@
 }
 .admin-app.workspace-shell .workspace-routine.is-active {
   background: var(--brand-blue-soft);
-  border-color: #cfdbfb;
+  border-color: #cdd8fb;
   color: var(--brand-blue) !important;
 }
 .admin-app.workspace-shell .workspace-routine.is-active > svg {
@@ -136,11 +136,11 @@
   .priority-summary-item.is-teal
   .priority-summary-icon {
   color: var(--brand-blue);
-  background: #edf3fa;
+  background: var(--brand-blue-soft);
 }
 .admin-app.workspace-shell .agenda-premium {
-  --calendar-ink: #0a0c12;
-  --calendar-muted: #3f3a42;
+  --calendar-ink: var(--brand-ink);
+  --calendar-muted: var(--brand-muted);
   --calendar-accent: var(--brand-blue);
   --calendar-line: var(--brand-line);
 }
@@ -157,7 +157,7 @@
   background: var(--brand-blue-raised);
 }
 .admin-app.workspace-shell .agenda-premium-cell.is-selected {
-  background: #edf4fc;
+  background: var(--brand-blue-soft);
   box-shadow: inset 0 0 0 1px #9dbadc;
 }
 .admin-app.workspace-shell .agenda-premium-day[aria-pressed="true"] {
@@ -174,7 +174,7 @@
 }
 .admin-app.workspace-shell .agenda-premium-day-panel .agenda-premium-overline,
 .admin-app.workspace-shell .agenda-premium-timezone {
-  color: #c3d8ed;
+  color: #d3dcff;
 }
 .admin-app.workspace-shell .delivery-content-tabs button[aria-current="page"] {
   color: var(--brand-blue);
@@ -269,7 +269,7 @@
 }
 
 .admin-app.workspace-shell .workspace-main .admin-panel {
-  border-radius: 16px;
+  border-radius: 12px;
   box-shadow: var(--brand-shadow);
 }
 
@@ -333,4 +333,450 @@
 .admin-app.workspace-shell .workspace-rail nav button:focus-visible {
   outline-color: var(--brand-yellow);
   outline-offset: -2px;
+}
+
+/* Shared ERP controls: cobalt actions, yellow attention, red restrictions, ice canvas. */
+.admin-app.workspace-shell {
+  --admin-radius: 12px;
+}
+.admin-app.workspace-shell .workspace-secondary {
+  background: #fff;
+}
+.admin-app.workspace-shell .workspace-context {
+  margin-bottom: 19px;
+}
+.admin-app.workspace-shell .workspace-context h2 {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+.admin-app.workspace-shell .workspace-context p {
+  font-size: 11px;
+  line-height: 1.7;
+}
+.admin-app.workspace-shell .workspace-overline {
+  font-size: 9px;
+  letter-spacing: 0.13em;
+}
+.admin-app.workspace-shell .workspace-rail nav button {
+  position: relative;
+  border-radius: 10px;
+}
+.admin-app.workspace-shell .workspace-rail nav button.is-selected::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 17px;
+  bottom: 17px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-yellow);
+}
+.admin-app.workspace-shell .workspace-routine {
+  border-radius: 8px;
+  min-height: 43px;
+}
+.admin-app.workspace-shell .workspace-routine.is-active {
+  box-shadow: inset 3px 0 var(--brand-blue);
+}
+.admin-app.workspace-shell .workspace-routine-section h3 {
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+}
+.admin-app.workspace-shell .workspace-header {
+  box-shadow: 0 1px 3px #26304503;
+}
+.admin-app.workspace-shell .workspace-header-code {
+  background: var(--brand-blue-soft);
+  border-color: #d5def8;
+  color: var(--brand-blue);
+  font-weight: 650;
+}
+.admin-app.workspace-shell .workspace-main .admin-page-heading h1 {
+  font-size: clamp(24px, 2.2vw, 31px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+.admin-app.workspace-shell .admin-routine-identifier {
+  background: #fff;
+  border-color: var(--brand-line);
+}
+.admin-app.workspace-shell .admin-routine-identifier b {
+  color: var(--brand-blue);
+}
+.admin-app.workspace-shell .workspace-main .admin-page-heading p {
+  font-size: 12px;
+  line-height: 1.75;
+}
+.admin-app.workspace-shell .workspace-main .admin-panel h2 {
+  font-weight: 650;
+  color: var(--brand-ink);
+}
+.admin-app.workspace-shell .admin-stat {
+  border-radius: 12px;
+  background: #fff;
+  border-top: 3px solid var(--stat-ink);
+}
+.admin-app.workspace-shell .admin-stat > strong {
+  font-weight: 650;
+}
+.admin-app.workspace-shell .admin-stat--amber {
+  --stat-ink: var(--brand-yellow);
+  --stat-soft: var(--brand-gold-soft);
+}
+.admin-app.workspace-shell .admin-stat--amber .admin-stat-icon {
+  color: var(--brand-gold-ink) !important;
+}
+.admin-app.workspace-shell .admin-stat-icon {
+  background: var(--stat-soft) !important;
+}
+.admin-app.workspace-shell .admin-badge {
+  gap: 5px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 4px 7px;
+}
+.admin-app.workspace-shell .admin-badge.green::before,
+.admin-app.workspace-shell .admin-badge.amber::before,
+.admin-app.workspace-shell .admin-badge.rose::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+.admin-app.workspace-shell .workspace-main .admin-button {
+  min-height: 36px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 1px 2px #20293804;
+  padding: 8px 12px;
+}
+.admin-app.workspace-shell .workspace-main .admin-button:hover:not(:disabled) {
+  background: var(--brand-blue-soft);
+  border-color: #bac9f4;
+}
+.admin-app.workspace-shell
+  .workspace-main
+  :is(.admin-button-primary, .admin-button.primary) {
+  background: var(--brand-blue);
+  border-color: var(--brand-blue);
+  color: white;
+  box-shadow: 0 2px 4px #214bc41a;
+}
+.admin-app.workspace-shell
+  .workspace-main
+  :is(.admin-button-primary, .admin-button.primary):hover:not(:disabled) {
+  background: var(--brand-blue-raised);
+  color: #fff;
+}
+.admin-app.workspace-shell .admin-data-notice {
+  border-color: #ead58c;
+  border-left: 3px solid var(--brand-yellow);
+  background: #fffbed;
+  color: #625322;
+  border-radius: 8px;
+}
+.admin-app.workspace-shell .admin-data-notice a {
+  color: #59450a;
+}
+.admin-app.workspace-shell .admin-form-error {
+  color: var(--brand-accent-text) !important;
+}
+.admin-app.workspace-shell .content-categories {
+  border-radius: 9px;
+  background: #e9edf2;
+  padding: 4px;
+}
+.admin-app.workspace-shell .content-categories > a {
+  border-radius: 6px;
+  font-size: 11px;
+}
+.admin-app.workspace-shell .content-categories > a[aria-current="page"] {
+  box-shadow:
+    0 1px 4px #2936450d,
+    inset 0 -2px var(--brand-blue);
+  border-color: #dbe2ed;
+}
+.admin-app.workspace-shell
+  :is(.admin-table, .sales-order-table, .analytics-table)
+  th {
+  font-weight: 650 !important;
+  letter-spacing: 0.035em;
+}
+.admin-app.workspace-shell
+  .workspace-main
+  :is(.admin-table, .sales-order-table, .analytics-table)
+  tbody
+  tr:hover {
+  background: #f5f7ff;
+}
+.admin-app.workspace-shell .commercial-overview-alert {
+  border-left-color: var(--brand-yellow) !important;
+  background: #fffdf4 !important;
+}
+.admin-app.workspace-shell .commercial-overview-alert-count {
+  color: var(--brand-gold-ink);
+  background: var(--brand-gold-soft);
+}
+.admin-app.workspace-shell
+  :is(.admin-filter-search, .admin-filter-input, .admin-select-trigger) {
+  background: #fff;
+  border-color: var(--brand-line);
+  border-radius: 7px;
+}
+.admin-app.workspace-shell .pagination-page[aria-current="page"] {
+  color: var(--brand-blue);
+  background: var(--brand-blue-soft);
+  border-color: #b9c9f6;
+}
+/* Category filters remain in the top bar; selected values are visible without hover. */
+.admin-app.workspace-shell .workspace-header-query {
+  padding-block: 2px;
+  gap: 7px;
+}
+.admin-app.workspace-shell
+  :is(.header-filter-category, .admin-select-trigger[data-header-filter]) {
+  min-height: 35px;
+  border-color: #d7dfe9;
+  border-radius: 7px;
+  background: #f9fafc;
+  color: #46556b;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 7px 10px;
+}
+.admin-app.workspace-shell
+  :is(.header-filter-category, .admin-select-trigger[data-header-filter]):is(
+    :hover,
+    [aria-expanded="true"],
+    [data-filter-active="true"]
+  ) {
+  color: var(--brand-blue);
+  border-color: #b9c8f2;
+  background: var(--brand-blue-soft);
+}
+.admin-app.workspace-shell .header-filter-category[aria-expanded="true"] {
+  box-shadow: 0 0 0 3px #214bc40b;
+}
+.header-filter-value {
+  display: inline-block;
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #fff;
+  color: var(--brand-blue, #214bc4);
+  font-size: 10px;
+}
+.admin-app.workspace-shell .header-filter-popover {
+  border-color: #d6deeb;
+  border-radius: 10px;
+  box-shadow:
+    0 5px 12px #2029380a,
+    0 22px 50px #2029381a;
+  color: var(--brand-ink);
+  padding: 0;
+}
+.header-filter-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 17px;
+  border-bottom: 1px solid #e5e9f0;
+  background: #f7f9fc;
+}
+.header-filter-heading > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brand-blue, #214bc4);
+}
+.header-filter-heading .header-filter-title {
+  margin: 0;
+  font-size: 12px;
+}
+.header-filter-close {
+  display: grid;
+  place-items: center;
+  border: 1px solid #dce2ec;
+  border-radius: 5px;
+  background: white;
+  color: #6b7687;
+  width: 26px;
+  height: 26px;
+}
+.header-filter-body {
+  padding: 12px;
+}
+.header-filter-body > label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.header-filter-body > label:hover {
+  background: #f4f6fb;
+}
+.header-filter-body > label:has(input:checked) {
+  background: #eef2ff;
+  border-color: #d5dff9;
+  color: #214bc4;
+  font-weight: 600;
+}
+.header-filter-body input[type="radio"] {
+  accent-color: #214bc4;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.header-filter-body .header-filter-options label:has(input:checked) {
+  background: #eef2ff;
+}
+.erp-admin-workspace {
+  display: grid;
+  gap: 18px;
+}
+.erp-integration-banner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 20px;
+  border: 1px solid #d5def9;
+  border-left: 3px solid var(--brand-blue);
+  border-radius: 10px;
+  background: #f8faff;
+  color: var(--brand-blue);
+}
+.erp-integration-banner > svg {
+  flex-shrink: 0;
+}
+.erp-integration-banner > div {
+  flex: 1;
+  min-width: 0;
+}
+.erp-integration-banner strong {
+  font-size: 13px;
+}
+.erp-integration-banner p {
+  margin: 4px 0 0;
+  color: var(--brand-muted);
+  font-size: 11px;
+  line-height: 1.8;
+}
+.erp-integration-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.erp-integration-card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.erp-integration-card > svg {
+  color: var(--brand-blue);
+}
+.erp-integration-card > span {
+  font-size: 11px;
+  color: var(--brand-muted);
+}
+.erp-integration-card > strong {
+  font-size: 20px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.erp-integration-card > small {
+  color: var(--brand-muted);
+  font-size: 10px;
+  line-height: 1.8;
+}
+.erp-update-guide > p,
+.erp-update-guide li {
+  font-size: 12px;
+  line-height: 1.9;
+  color: var(--brand-muted);
+}
+.erp-update-guide ol {
+  margin: 14px 0;
+  padding-left: 20px;
+}
+.erp-update-guide code {
+  color: var(--brand-ink);
+  background: #f1f3f6;
+  border-radius: 4px;
+  padding: 2px 4px;
+  font-size: 11px;
+}
+.erp-connector-settings {
+  border: 1px solid var(--brand-line);
+  border-radius: 10px;
+  background: white;
+  overflow: hidden;
+}
+.erp-connector-settings > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 20px;
+  color: var(--brand-blue);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.erp-connector-settings > summary small {
+  margin-left: auto;
+  color: var(--brand-muted);
+  font-size: 10px;
+  font-weight: 400;
+}
+.erp-connector-settings > section {
+  border: 0;
+  border-top: 1px solid var(--brand-line);
+  border-radius: 0;
+}
+@media (max-width: 760px) {
+  .erp-integration-grid {
+    grid-template-columns: 1fr;
+  }
+  .erp-integration-banner {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .erp-integration-banner > .admin-badge {
+    margin-left: 34px;
+  }
+  .erp-connector-settings > summary {
+    padding: 16px;
+    flex-wrap: wrap;
+  }
+  .erp-connector-settings > summary small {
+    margin-left: 27px;
+  }
+  .header-filter-value {
+    max-width: 110px;
+  }
+}
+@media (pointer: coarse) {
+  .admin-app.workspace-shell .workspace-main .admin-button,
+  .admin-app.workspace-shell
+    :is(.header-filter-category, .admin-select-trigger[data-header-filter]) {
+    min-height: 42px;
+  }
+  .header-filter-close {
+    width: 32px;
+    height: 32px;
+  }
 }

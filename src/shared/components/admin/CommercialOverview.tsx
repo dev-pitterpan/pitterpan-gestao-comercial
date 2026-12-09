@@ -1,3 +1,4 @@
+import AdministrationLink from "./AdministrationLink";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -237,9 +238,9 @@ export default function CommercialOverview({
               Sincronize os pedidos para acompanhar a evolução das vendas com
               dados reais.
             </p>
-            <Link href="/gestor/sincronizacoes/">
+            <AdministrationLink>
               Conferir sincronização <ArrowRight size={15} />
-            </Link>
+            </AdministrationLink>
           </div>
         </section>
       )}

@@ -2,7 +2,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, SlidersHorizontal, X } from "lucide-react";
 import useDatePopover from "./useDatePopover";
 
 /** Only the button moves: native popover fields retain their original form ownership. */
@@ -37,6 +37,7 @@ export default function HeaderFilterGroup({
   useEffect(() => {
     if (open)
       panel.current
+        ?.querySelector(".header-filter-body")
         ?.querySelector<HTMLElement>('input:not([type="hidden"]),button,select')
         ?.focus({ preventScroll: true });
   }, [open]);
@@ -53,7 +54,10 @@ export default function HeaderFilterGroup({
       onClick={() => setOpen((value) => !value)}
     >
       {label}
-      {activeCount > 0 && (
+      {activeCount > 0 && activeValue && (
+        <span className="header-filter-value">{activeValue}</span>
+      )}
+      {activeCount > 0 && !activeValue && (
         <b aria-label={activeValue || `Critérios ativos: ${activeCount}`}>
           {activeCount}
         </b>
@@ -96,8 +100,24 @@ export default function HeaderFilterGroup({
           }
         }}
       >
-        <strong className="header-filter-title">{label}</strong>
-        {children}
+        <div className="header-filter-heading">
+          <div>
+            <SlidersHorizontal size={15} />
+            <strong className="header-filter-title">{label}</strong>
+          </div>
+          <button
+            type="button"
+            className="header-filter-close"
+            aria-label={`Fechar filtro ${label}`}
+            onClick={() => {
+              setOpen(false);
+              trigger.current?.focus();
+            }}
+          >
+            <X size={15} />
+          </button>
+        </div>
+        <div className="header-filter-body">{children}</div>
       </div>
     </>
   );

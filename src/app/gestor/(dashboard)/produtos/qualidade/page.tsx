@@ -1,3 +1,4 @@
+import AdministrationLink from "@shared/components/admin/AdministrationLink";
 import Link from "next/link";
 import { requireSession } from "@shared/server/auth/session";
 import { database } from "@shared/server/database/client";
@@ -71,9 +72,9 @@ export default async function QualityPage({
               Conclua uma sincronização do catálogo para analisar o snapshot
               publicado. Falha de consulta não é ausência de pendências.
             </p>
-            <Link className="admin-button" href="/gestor/sincronizacoes/">
+            <AdministrationLink className="admin-button">
               Ver sincronizações
-            </Link>
+            </AdministrationLink>
           </section>
         ) : (
           <>

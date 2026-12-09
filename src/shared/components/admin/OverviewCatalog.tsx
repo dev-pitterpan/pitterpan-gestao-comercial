@@ -1,3 +1,4 @@
+import AdministrationLink from "./AdministrationLink";
 import Link from "next/link";
 import {
   Package,
@@ -157,9 +158,9 @@ export default function OverviewCatalog({
               : "Publique uma importação para acompanhar o catálogo completo."}
           </span>
         </div>
-        <Link href="/gestor/sincronizacoes/">
+        <AdministrationLink>
           Sincronizações <ArrowUpRight size={14} />
-        </Link>
+        </AdministrationLink>
         <Link href="/gestor/catalogos/">
           Compartilhar catálogo <BookOpen size={14} />
         </Link>
