@@ -395,7 +395,9 @@ test("manutenção fica restrita ao administrador e perfis operacionais preserva
   browser,
 }) => {
   for (const role of ["gestor", "gerente_compras", "atendimento"]) {
-    const context = await browser.newContext();
+    const context = await browser.newContext({
+      baseURL: "http://127.0.0.1:3211",
+    });
     try {
       await context.addCookies([
         JSON.parse(
@@ -411,7 +413,11 @@ test("manutenção fica restrita ao administrador e perfis operacionais preserva
         page.getByRole("heading", { name: "Visão geral", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("button", { name: "Admin", exact: true }),
+        page.getByRole("button", {
+          name: "Admin",
+          exact: true,
+          includeHidden: true,
+        }),
       ).toHaveCount(0);
       await expect(
         page.locator('a[href="/gestor/sincronizacoes/"]'),
