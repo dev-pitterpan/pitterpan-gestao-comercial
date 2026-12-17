@@ -25,12 +25,16 @@ import {
 } from "../src/shared/server/sync/catalog.ts";
 const id = "11111111-1111-4111-8111-111111111111",
   id2 = "22222222-2222-4222-8222-222222222222";
-test("sincronização mantém exclusividade, retoma lotes e publica somente a versão completa", async () => {
+test("sincroniza��o mant�m exclusividade, retoma lotes e publica somente a vers�o completa", async () => {
   const db = new PGlite(),
     originalFetch = globalThis.fetch,
     environment = { ...process.env };
-  const globalPool = globalThis as typeof globalThis & { catalogPool?: Pool };
+  const globalPool = globalThis as typeof globalThis & {
+    catalogPool?: Pool;
+    catalogSyncPool?: Pool;
+  };
   const previousPool = globalPool.catalogPool;
+  const previousSyncPool = globalPool.catalogSyncPool;
   try {
     await db.exec(
       await readFile(
@@ -43,6 +47,7 @@ test("sincronização mantém exclusividade, retoma lotes e publica somente a ve
       connect: async () => ({ ...adapter, release() {} }),
     };
     globalPool.catalogPool = adapter as unknown as Pool;
+    globalPool.catalogSyncPool = adapter as unknown as Pool;
     process.env.DATABASE_URL = "fixture";
     process.env.SHOPIFY_STORE_DOMAIN = "test.myshopify.com";
     process.env.SHOPIFY_ADMIN_ACCESS_TOKEN = "fixture";
@@ -53,7 +58,7 @@ test("sincronização mantém exclusividade, retoma lotes e publica somente a ve
     const parent = {
       id: "gid://shopify/Product/1",
       title: "Produto teste",
-      description: "Descrição",
+      description: "Descri��o",
       productType: "Festa",
       vendor: "Pitter",
       tags: [],
@@ -165,7 +170,7 @@ test("sincronização mantém exclusividade, retoma lotes e publica somente a ve
     );
     await stageItems(adapter, third, items);
     await publishSnapshot(adapter, third);
-    await assert.rejects(completeCatalog(id2), /versão ativa mudou/);
+    await assert.rejects(completeCatalog(id2), /vers�o ativa mudou/);
     assert.equal(
       (
         await db.query<{ active_import: string | null }>(
@@ -177,9 +182,11 @@ test("sincronização mantém exclusividade, retoma lotes e publica somente a ve
   } finally {
     globalThis.fetch = originalFetch;
     globalPool.catalogPool = previousPool;
+    globalPool.catalogSyncPool = previousSyncPool;
     for (const key of Object.keys(process.env))
       if (!(key in environment)) delete process.env[key];
     Object.assign(process.env, environment);
     await db.close();
   }
 });
+

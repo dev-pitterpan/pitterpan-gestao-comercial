@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { createInterface } from "node:readline";
 import { z } from "zod";
-import { database } from "../database/client.ts";
+import { syncDatabase } from "../database/client.ts";
 import { ShopifyClient, BULK_PRODUCTS_QUERY } from "../shopify/client.ts";
 import { normalizeVariant } from "../shopify/normalize.ts";
 import { stageItems, publishSnapshot } from "../database/catalog-repository.ts";
@@ -18,7 +18,7 @@ const mappingSchema = z.object({
   ),
 });
 export async function beginCatalog(id: string) {
-  const db = database(),
+  const db = syncDatabase(),
     shop = new ShopifyClient();
   const mapping = mappingSchema.parse(
     JSON.parse(
@@ -31,7 +31,7 @@ export async function beginCatalog(id: string) {
   const { shop: info } = await shop.query<{ shop: { currencyCode: string } }>(
     "{shop{currencyCode}}",
   );
-  if (info.currencyCode !== "BRL") throw new Error("Moeda não suportada.");
+  if (info.currencyCode !== "BRL") throw new Error("Moeda n�o suportada.");
   await db.query(
     "INSERT INTO catalog_imports(id,status,store_domain,mapping) VALUES($1,'loading',$2,$3) ON CONFLICT DO NOTHING",
     [id, shop.domain, JSON.stringify(mapping)],
@@ -46,14 +46,14 @@ export async function beginCatalog(id: string) {
   if (old.rows[0].operation_id) return;
   if (old.rows[0].operation_started_at)
     throw new Error(
-      "A exportação anterior não teve confirmação. Confira a operação na Shopify antes de iniciar outra.",
+      "A exporta��o anterior n�o teve confirma��o. Confira a opera��o na Shopify antes de iniciar outra.",
     );
   const reserved = await db.query(
     "UPDATE catalog_imports SET operation_started_at=now() WHERE id=$1 AND operation_started_at IS NULL AND operation_id IS NULL RETURNING id",
     [id],
   );
   if (!reserved.rows.length)
-    throw new Error("Exportação já solicitada. Aguarde a confirmação.");
+    throw new Error("Exporta��o j� solicitada. Aguarde a confirma��o.");
   const data = await shop.query<{
     bulkOperationRunQuery: {
       bulkOperation: { id: string } | null;
@@ -67,7 +67,7 @@ export async function beginCatalog(id: string) {
     data.bulkOperationRunQuery.userErrors.length ||
     !data.bulkOperationRunQuery.bulkOperation
   )
-    throw new Error("Exportação indisponível.");
+    throw new Error("Exporta��o indispon�vel.");
   await db.query("UPDATE catalog_imports SET operation_id=$2 WHERE id=$1", [
     id,
     data.bulkOperationRunQuery.bulkOperation.id,
@@ -75,7 +75,7 @@ export async function beginCatalog(id: string) {
   await progress(id, "export");
 }
 export async function catalogReady(id: string) {
-  const db = database(),
+  const db = syncDatabase(),
     shop = new ShopifyClient();
   const row = await db.query<{ operation_id: string }>(
     "SELECT operation_id FROM catalog_imports WHERE id=$1",
@@ -87,12 +87,12 @@ export async function catalogReady(id: string) {
     id: row.rows[0]?.operation_id,
   });
   if (!node || ["FAILED", "CANCELED", "EXPIRED"].includes(node.status))
-    throw new Error("Exportação interrompida.");
+    throw new Error("Exporta��o interrompida.");
   await progress(id, "export", { records: Number(node.objectCount) || 0 });
   return node.status === "COMPLETED";
 }
 export async function downloadCatalog(id: string) {
-  const db = database(),
+  const db = syncDatabase(),
     shop = new ShopifyClient();
   const row = await db.query<{ operation_id: string }>(
     "SELECT operation_id FROM catalog_imports WHERE id=$1",
@@ -108,12 +108,12 @@ export async function downloadCatalog(id: string) {
     !node.url ||
     new URL(node.url).protocol !== "https:"
   )
-    throw new Error("Exportação não concluída.");
+    throw new Error("Exporta��o n�o conclu�da.");
   await progress(id, "download");
   const response = await fetch(node.url, {
     signal: AbortSignal.timeout(180000),
   });
-  if (!response.ok || !response.body) throw new Error("Download indisponível.");
+  if (!response.ok || !response.body) throw new Error("Download indispon�vel.");
   await db.query("DELETE FROM catalog_raw WHERE import_id=$1", [id]);
   const lines = createInterface({
     input: Readable.fromWeb(
@@ -134,17 +134,17 @@ export async function downloadCatalog(id: string) {
   for await (const text of lines) {
     if (!text.trim()) continue;
     if (text.length > 5_000_000 || ++line > 2_000_000)
-      throw new Error("Exportação excede limite.");
+      throw new Error("Exporta��o excede limite.");
     batch.push({ line, data: JSON.parse(text) });
     if (batch.length === 500) await flush();
   }
   await flush();
-  if (!line) throw new Error("Exportação vazia.");
+  if (!line) throw new Error("Exporta��o vazia.");
   const legacy = await db.query(
     "SELECT 1 FROM catalog_raw WHERE import_id=$1 AND data->>'id' LIKE 'gid://shopify/Collection/%' AND COALESCE(data->>'handle','')='' LIMIT 1",
     [id],
   );
-  if (legacy.rows.length) throw new Error("Coleção incompleta.");
+  if (legacy.rows.length) throw new Error("Cole��o incompleta.");
   await db.query("DELETE FROM catalog_collections WHERE import_id=$1", [id]);
   await db.query(
     `INSERT INTO catalog_collections(import_id,id,handle,title) SELECT $1,data->>'id',data->>'handle',data->>'title' FROM catalog_raw WHERE import_id=$1 AND data->>'id' LIKE 'gid://shopify/Collection/%' AND COALESCE(data->>'handle','')<>'' GROUP BY data->>'id',data->>'handle',data->>'title'`,
@@ -153,7 +153,7 @@ export async function downloadCatalog(id: string) {
   await progress(id, "products", { records: line });
 }
 export async function normalizeCatalogPage(id: string, cursor: number) {
-  const db = database();
+  const db = syncDatabase();
   const mappings = (
     await db.query<{
       mapping: { catalogSlug: string; collectionId: string }[];
@@ -167,10 +167,15 @@ export async function normalizeCatalogPage(id: string, cursor: number) {
   ).rows;
   const handles = new Map(collections.map((c) => [c.id, c.handle]));
   const { rows } = await db.query(
-    `SELECT v.line,${bulkVariantRecordSql} AS variant,p.data AS product,
+    `WITH variants AS MATERIALIZED (
+      SELECT import_id,line,data FROM catalog_raw
+      WHERE import_id=$1 AND line>$2 AND data->>'id' LIKE 'gid://shopify/ProductVariant/%'
+      ORDER BY line LIMIT 250
+    )
+    SELECT v.line,${bulkVariantRecordSql} AS variant,p.data AS product,
  COALESCE((SELECT jsonb_agg(c.data->>'id') FROM catalog_raw c WHERE c.import_id=v.import_id AND c.data->>'__parentId'=v.data->>'__parentId' AND c.data->>'id' LIKE 'gid://shopify/Collection/%'),'[]') AS collection_ids,
  COALESCE((SELECT jsonb_agg(m.data->'image') FROM catalog_raw m WHERE m.import_id=v.import_id AND m.data->>'__parentId'=v.data->>'__parentId' AND m.data->'image' IS NOT NULL AND m.data->'image'<>'null'::jsonb AND m.data->>'id' LIKE 'gid://shopify/MediaImage/%'),'[]') AS images
- FROM catalog_raw v LEFT JOIN catalog_raw p ON p.import_id=v.import_id AND p.data->>'id'=v.data->>'__parentId' AND NOT(p.data ? '__parentId') WHERE v.import_id=$1 AND v.line>$2 AND v.data->>'id' LIKE 'gid://shopify/ProductVariant/%' ORDER BY v.line LIMIT 250`,
+ FROM variants v LEFT JOIN catalog_raw p ON p.import_id=v.import_id AND p.data->>'id'=v.data->>'__parentId' AND NOT(p.data ? '__parentId') ORDER BY v.line`,
     [id, cursor],
   );
   if (!rows.length) return { done: true, cursor };
@@ -216,7 +221,7 @@ export async function normalizeCatalogPage(id: string, cursor: number) {
   return { done: false, cursor: Number(rows.at(-1)!.line) };
 }
 export async function completeCatalog(id: string) {
-  const db = database();
+  const db = syncDatabase();
   const state = await db.query<{
     status: string;
     base_import: string | null;
@@ -226,13 +231,13 @@ export async function completeCatalog(id: string) {
     [id],
   );
   if (state.rows[0]?.status !== "running")
-    throw new Error("Execução encerrada.");
+    throw new Error("Execu��o encerrada.");
   if (state.rows[0].import_status === "active") return;
   const totals = await db.query(
     `SELECT count(DISTINCT product_id)::int AS products,count(*)::int AS variants,count(*) FILTER(WHERE image_url IS NULL)::int AS "missingImages",count(*) FILTER(WHERE cardinality(collections)=0)::int AS unassigned FROM catalog_items WHERE import_id=$1`,
     [id],
   );
-  if (!totals.rows[0]?.variants) throw new Error("Nenhuma variante válida.");
+  if (!totals.rows[0]?.variants) throw new Error("Nenhuma variante v�lida.");
   const counts = await db.query<{ slug: string; n: string }>(
     "SELECT unnest(collections) AS slug,count(*)::text AS n FROM catalog_items WHERE import_id=$1 GROUP BY unnest(collections)",
     [id],
@@ -257,3 +262,4 @@ export async function completeCatalog(id: string) {
     connection.release();
   }
 }
+
