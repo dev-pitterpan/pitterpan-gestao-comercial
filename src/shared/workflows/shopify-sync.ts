@@ -47,7 +47,12 @@ export async function shopifySync(id: string) {
     if (!synced) throw new Error("Sincronização de pedidos incompleta.");
     await publish(id);
     await finish(id);
-  } catch {
+  } catch (error) {
+    console.error("Falha na sincronização Shopify", {
+      jobId: id,
+      name: error instanceof Error ? error.name : "UnknownError",
+      message: error instanceof Error ? error.message : "Erro desconhecido",
+    });
     await fail(id);
     return;
   }

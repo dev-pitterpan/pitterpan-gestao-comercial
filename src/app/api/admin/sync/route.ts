@@ -18,7 +18,17 @@ export async function GET() {
   try {
     await ensureJobs();
     await database().query(
-      "UPDATE pitterpan_sync_jobs SET status='failed',error='A execução excedeu o tempo de acompanhamento. Inicie novamente.',finished_at=now(),updated_at=now() WHERE status IN ('queued','running') AND (started_at<now()-interval '3 hours' OR (workflow_id IS NULL AND started_at<now()-interval '10 minutes'))",
+      `WITH expired AS (
+        UPDATE pitterpan_sync_jobs
+        SET status='failed',error='A sincronização parou de avançar. Inicie novamente; o catálogo publicado foi mantido.',finished_at=now(),updated_at=now()
+        WHERE status IN ('queued','running')
+          AND (started_at<now()-interval '3 hours'
+            OR updated_at<now()-interval '30 minutes'
+            OR (workflow_id IS NULL AND started_at<now()-interval '10 minutes'))
+        RETURNING id
+      )
+      UPDATE catalog_imports SET status='failed'
+      WHERE id IN (SELECT id FROM expired) AND status='loading'`,
     );
     const status = await syncStatus();
     if (
@@ -82,6 +92,18 @@ export async function POST(request: Request) {
       {
         error:
           "Ative as variáveis de sistema na Vercel e publique novamente para executar em segundo plano.",
+      },
+      { status: 503, headers },
+    );
+  if (
+    !process.env.VERCEL &&
+    process.env.NODE_ENV === "production" &&
+    process.env.WORKFLOW_TARGET_WORLD !== "@workflow/world-postgres"
+  )
+    return Response.json(
+      {
+        error:
+          "Configure o executor PostgreSQL da sincronização no servidor antes de iniciar uma atualização.",
       },
       { status: 503, headers },
     );
