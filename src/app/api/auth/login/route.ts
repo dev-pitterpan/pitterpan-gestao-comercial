@@ -4,9 +4,9 @@ import { cookies } from "next/headers";
 import { authConfigured, sameOrigin } from "@shared/server/auth/session";
 import { authenticate, consumeLoginAttempt } from "@shared/server/auth/login";
 import {
-  COOKIE_NAME,
   SESSION_SECONDS,
   safeDestination,
+  sessionCookieForRequest,
   signSession,
 } from "@shared/server/auth/crypto";
 const schema = z.object({
@@ -44,9 +44,10 @@ export async function POST(request: Request) {
         { error: "E-mail ou senha inválidos." },
         { status: 401 },
       );
-    (await cookies()).set(COOKIE_NAME, signSession(user), {
+    const sessionCookie = sessionCookieForRequest(request);
+    (await cookies()).set(sessionCookie.name, signSession(user), {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: sessionCookie.secure,
       sameSite: "lax",
       path: "/",
       ...(parsed.data.remember ? { maxAge: SESSION_SECONDS } : {}),
