@@ -22,6 +22,15 @@ export const COOKIE_NAME =
   process.env.NODE_ENV === "production"
     ? "__Host-pitterpan-session"
     : "pitterpan-session";
+export const HTTP_COOKIE_NAME = "pitterpan-session";
+export function sessionCookieForRequest(request: Request) {
+  const secure =
+    new URL(request.headers.get("origin") || request.url).protocol === "https:";
+  return {
+    name: secure ? COOKIE_NAME : HTTP_COOKIE_NAME,
+    secure,
+  };
+}
 const payloadSchema = z.object({
   sub: z.string().min(1),
   email: z.email(),
