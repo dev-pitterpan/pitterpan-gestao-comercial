@@ -8,6 +8,7 @@ import {
   allowed,
   authSecret,
   COOKIE_NAME,
+  HTTP_COOKIE_NAME,
   credentialVersion,
   verifySession,
   type Role,
@@ -22,7 +23,8 @@ export function authConfigured() {
 /** A assinatura não basta: alteração da senha/conta revoga sessões existentes. */
 export const currentSession = cache(async () => {
   if (!authConfigured()) return null;
-  const token = (await cookies()).get(COOKIE_NAME)?.value;
+  const jar = await cookies();
+  const token = jar.get(COOKIE_NAME)?.value || jar.get(HTTP_COOKIE_NAME)?.value;
   if (!token) return null;
   const session = verifySession(token);
   if (!session) return null;
